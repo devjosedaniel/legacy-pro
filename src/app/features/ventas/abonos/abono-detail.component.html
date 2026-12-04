@@ -1,0 +1,103 @@
+<div class="nc-detail">
+  <header class="nc-detail__header">
+    <a routerLink="/dashboard/ventas/abonos" class="nc-detail__back">← Volver</a>
+    <div>
+      <h2>Abono {{ item()?.numero || '' }}</h2>
+      <p>{{ item()?.clienteNombre || 'Detalle del abono' }}</p>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success" role="status">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel nc-detail__card"><p>Cargando abono...</p></div>
+  } @else if (item(); as abono) {
+    <div class="nc-detail__actions">
+      <button type="button" class="btn btn--outline btn--sm nc-detail__danger" (click)="askAnular()">Anular</button>
+    </div>
+
+    @if (confirmOpen()) {
+      <section class="panel nc-detail__card">
+        <h3>Anular abono</h3>
+        <p>
+          Devuelve el valor a las cuentas por cobrar.
+          @if (abono.tipo === 'retencion') {
+            Si vino de una retención SRI, también se revierte el vínculo ingresado.
+          }
+          @if (abono.tipo === 'nota_credito') {
+            Preferible anularla desde Notas de crédito. Aquí solo se revierte el efecto en CxC.
+          }
+        </p>
+        <div class="nc-detail__actions">
+          <button type="button" class="btn btn--outline" (click)="onCancelAnular()">Cancelar</button>
+          <button type="button" class="btn btn--primary" [disabled]="confirmLoading()" (click)="onConfirmAnular()">
+            Confirmar anulación
+          </button>
+        </div>
+      </section>
+    }
+
+    <section class="panel nc-detail__card">
+      <div class="nc-detail__meta">
+        <div>
+          <span>Fecha</span>
+          <strong>{{ abono.fecha }}</strong>
+        </div>
+        <div>
+          <span>Cliente</span>
+          <strong>{{ abono.clienteNombre || '—' }}</strong>
+        </div>
+        <div>
+          <span>Tipo</span>
+          <strong><span [class]="badgeClass(abono.tipo)">{{ etiquetaTipoAbono(abono.tipo) }}</span></strong>
+        </div>
+        <div>
+          <span>Banco</span>
+          <strong>{{ abono.bancoNombre || '—' }}</strong>
+        </div>
+        <div>
+          <span>Valor</span>
+          <strong>{{ abono.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+        </div>
+      </div>
+      @if (abono.concepto) {
+        <p class="nc-detail__hint">{{ abono.concepto }}</p>
+      }
+    </section>
+
+    <section class="panel nc-detail__card">
+      <h3>Cuentas aplicadas</h3>
+      @if (abono.detalles.length === 0) {
+        <p class="nc-detail__hint">Sin detalle de cuentas.</p>
+      } @else {
+        <div class="nc-detail__table-wrap">
+          <table class="nc-detail__table">
+            <thead>
+              <tr>
+                <th>Cuenta</th>
+                <th>Concepto</th>
+                <th>Fecha</th>
+                <th>Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linea of abono.detalles; track linea.id) {
+                <tr>
+                  <td>{{ padCxc(linea.cuentaNumero) }}</td>
+                  <td>{{ linea.cuentaConcepto || '—' }}</td>
+                  <td>{{ linea.cuentaFecha || '—' }}</td>
+                  <td>{{ linea.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

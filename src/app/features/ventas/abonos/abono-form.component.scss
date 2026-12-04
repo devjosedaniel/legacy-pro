@@ -1,0 +1,102 @@
+@use '../../../shared/styles/forms';
+
+:host {
+  display: block;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.nc-form__header {
+  margin-bottom: 1rem;
+}
+
+.nc-form__back {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  color: var(--color-text-muted);
+}
+
+.nc-form__header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.nc-form__card {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.nc-form__section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.nc-form__totales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+
+.nc-form__hint {
+  color: var(--color-text-muted);
+}
+
+.nc-form__table-wrap {
+  overflow-x: auto;
+}
+
+.nc-form__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  th,
+  td {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  input[type='number'] {
+    width: 7.5rem;
+    padding: 0.4rem 0.5rem;
+    border: 1.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+}
+
+.nc-form__row--error td {
+  background: #fef2f2;
+}
+
+.nc-form__input--error {
+  border-color: #dc2626 !important;
+  background: #fff;
+}
+
+.nc-form__cell-error {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: #b91c1c;
+}
+
+.nc-form__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.alert {
+  margin-bottom: 1rem;
+}

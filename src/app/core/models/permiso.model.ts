@@ -97,6 +97,20 @@ export const PERMISO_MODULOS: PermisoModulo[] = [
     paginas: [
       { id: 300, slug: 'cotizaciones', nombre: 'Cotizaciones', route: '/dashboard/ventas/cotizaciones', available: true },
       { id: 301, slug: 'clientes', nombre: 'Clientes', route: '/dashboard/ventas/clientes', available: true },
+      {
+        id: 351,
+        slug: 'abonos',
+        nombre: 'Abonos',
+        route: '/dashboard/ventas/abonos',
+        available: true,
+      },
+      {
+        id: 350,
+        slug: 'notas-credito',
+        nombre: 'Notas de crédito',
+        route: '/dashboard/ventas/notas-credito',
+        available: true,
+      },
     ],
   },
   {

@@ -1,0 +1,112 @@
+<div class="nc-form">
+  <header class="nc-form__header">
+    <a routerLink="/dashboard/ventas/abonos" class="nc-form__back">← Volver</a>
+    <div>
+      <h2>Nuevo abono</h2>
+      <p>Registra el cobro en banco y aplica el valor a las cuentas por cobrar del cliente.</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+    <section class="panel nc-form__card">
+      <h3>Cabecera</h3>
+      <div class="field-row">
+        <div class="field" [class.field--error]="form.controls.fecha.invalid && form.controls.fecha.touched">
+          <label for="fecha">Fecha *</label>
+          <input id="fecha" type="date" formControlName="fecha" />
+        </div>
+        <div class="field" [class.field--error]="form.controls.clienteId.invalid && form.controls.clienteId.touched">
+          <label>Cliente *</label>
+          <app-search-select
+            formControlName="clienteId"
+            [options]="clienteOptions()"
+            placeholder="Seleccionar cliente"
+            emptyMessage="Sin clientes"
+          />
+        </div>
+      </div>
+      <div class="field" [class.field--error]="form.controls.bancoId.invalid && form.controls.bancoId.touched">
+        <label>Banco *</label>
+        <app-search-select
+          formControlName="bancoId"
+          [options]="bancoOptions()"
+          placeholder="Seleccionar banco"
+          emptyMessage="Sin bancos"
+        />
+      </div>
+    </section>
+
+    <section class="panel nc-form__card">
+      <div class="nc-form__section-head">
+        <h3>Cuentas por cobrar</h3>
+        <div class="nc-form__totales">
+          @if (deuda() > 0) {
+            <span>Deuda: {{ deuda() | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
+          }
+          <strong>Abono: {{ aplicadoTotal() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+        </div>
+      </div>
+
+      @if (loadingCuentas()) {
+        <p>Cargando cuentas...</p>
+      } @else if (!form.controls.clienteId.value) {
+        <p class="nc-form__hint">Elija un cliente para ver sus CxC pendientes.</p>
+      } @else if (cuentas.length === 0) {
+        <p class="nc-form__hint">Este cliente no tiene cuentas con saldo.</p>
+      } @else {
+        <div class="nc-form__table-wrap">
+          <table class="nc-form__table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Cuenta</th>
+                <th>Concepto</th>
+                <th>Vence</th>
+                <th>Saldo</th>
+                <th></th>
+                <th>Aplicar</th>
+              </tr>
+            </thead>
+            <tbody formArrayName="cuentas">
+              @for (ctrl of cuentas.controls; track ctrl.get('cuentaId')?.value; let i = $index) {
+                <tr [formGroupName]="i" [class.nc-form__row--error]="superaSaldo(i)">
+                  <td>{{ ctrl.get('fecha')?.value || '—' }}</td>
+                  <td>{{ padCxc(ctrl.get('numero')?.value) }}</td>
+                  <td>{{ ctrl.get('concepto')?.value || '—' }}</td>
+                  <td>{{ ctrl.get('vence')?.value || '—' }}</td>
+                  <td>{{ ctrl.get('saldo')?.value | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                  <td>
+                    <button type="button" class="btn btn--outline btn--sm" (click)="aplicarSaldo(i)">Saldo</button>
+                  </td>
+                  <td>
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      formControlName="valor"
+                      [class.nc-form__input--error]="superaSaldo(i)"
+                    />
+                    @if (superaSaldo(i)) {
+                      <small class="nc-form__cell-error">Supera el saldo</small>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    <div class="nc-form__footer">
+      <a routerLink="/dashboard/ventas/abonos" class="btn btn--outline">Cancelar</a>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : 'Registrar abono' }}
+      </button>
+    </div>
+  </form>
+</div>

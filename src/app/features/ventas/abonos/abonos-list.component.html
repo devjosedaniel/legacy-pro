@@ -1,0 +1,98 @@
+<div class="ventas-page">
+  <header class="ventas-page__header">
+    <div>
+      <h2>Abonos</h2>
+      <p>{{ total() }} registros según los filtros. El alta aplica el pago a las CxC pendientes del cliente.</p>
+    </div>
+    <div class="ventas-page__header-actions">
+      <button type="button" class="btn btn--outline" [disabled]="downloading()" (click)="descargarPdf()">
+        {{ downloading() ? 'Generando…' : 'PDF' }}
+      </button>
+      <a routerLink="/dashboard/ventas/abonos/nuevo" class="btn btn--primary">+ Nuevo abono</a>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success" role="status">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section class="ventas-page__filters panel">
+    <div class="field field--inline ventas-page__filter">
+      <label>Cliente</label>
+      <app-search-select
+        [formControl]="clienteFilterControl"
+        [options]="clienteOptions()"
+        placeholder="Todos los clientes"
+        emptyMessage="Sin clientes con ese criterio"
+      />
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="tipo-abono">Tipo</label>
+      <select id="tipo-abono" [value]="tipoFilter()" (change)="onTipo($any($event.target).value)">
+        @for (tipo of tipos; track tipo.id) {
+          <option [value]="tipo.id">{{ tipo.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="desde-abono">Desde</label>
+      <input id="desde-abono" type="date" [value]="fechaDesde()" (change)="onFechaDesde($any($event.target).value)" />
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="hasta-abono">Hasta</label>
+      <input id="hasta-abono" type="date" [value]="fechaHasta()" (change)="onFechaHasta($any($event.target).value)" />
+    </div>
+    <button type="button" class="btn btn--outline" (click)="buscar()">Buscar</button>
+    <button type="button" class="btn btn--outline" (click)="reset()">Limpiar</button>
+  </section>
+
+  @if (loading()) {
+    <div class="ventas-page__empty panel"><p>Cargando abonos...</p></div>
+  } @else if (items().length === 0) {
+    <div class="ventas-page__empty panel">
+      <h3>No hay abonos</h3>
+      <p>Cambia los filtros o registra un cobro contra las cuentas del cliente.</p>
+    </div>
+  } @else {
+    <div class="ventas-page__table-wrap panel">
+      <table class="ventas-page__table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Número</th>
+            <th>Cliente</th>
+            <th>Tipo</th>
+            <th>Valor</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr class="abonos-list__row" (click)="abrir(item)">
+              <td data-label="Fecha">{{ formatFecha(item.fecha) }}</td>
+              <td data-label="Número"><strong>{{ item.numero ?? '—' }}</strong></td>
+              <td data-label="Cliente">{{ item.clienteNombre || '—' }}</td>
+              <td data-label="Tipo">
+                <span [class]="badgeClass(item.tipo)">{{ etiquetaTipoAbono(item.tipo) }}</span>
+              </td>
+              <td data-label="Valor">{{ item.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td class="ventas-page__actions" data-label="">
+                <a [routerLink]="['/dashboard/ventas/abonos', item.id]" class="btn btn--outline btn--sm" (click)="$event.stopPropagation()">Ver</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="page()"
+      [pageSize]="pageSize"
+      [total]="total()"
+      itemLabel="abonos"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+</div>

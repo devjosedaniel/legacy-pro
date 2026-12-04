@@ -1,0 +1,19 @@
+@use '../ventas-page';
+
+.abonos-list__row {
+  cursor: pointer;
+
+  &:hover td {
+    background: var(--color-bg);
+  }
+}
+
+.badge--pendiente {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge--proceso {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
