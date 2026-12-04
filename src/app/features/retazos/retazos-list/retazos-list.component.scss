@@ -248,6 +248,46 @@
   margin-bottom: 1rem;
 }
 
+.retazos__total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  border-color: #c7d2fe;
+  background: linear-gradient(180deg, #eef2ff 0%, var(--color-surface) 100%);
+}
+
+.retazos__total-label {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.retazos__total-metric {
+  @media (min-width: 640px) {
+    text-align: right;
+  }
+}
+
+.retazos__total-figure {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  line-height: 1.2;
+}
+
+.retazos__total-hint {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
 .retazos__search-row {
   display: grid;
   gap: 0.75rem;
@@ -269,6 +309,32 @@
     font-size: 0.95rem;
     background: var(--color-bg);
   }
+}
+
+.retazos__dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  grid-column: 1 / -1;
+}
+
+.retazos__date {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 10.5rem;
+
+  span {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+}
+
+.retazos__dates-hint {
+  padding-bottom: 0.8rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
 }
 
 .retazos__filter-actions {

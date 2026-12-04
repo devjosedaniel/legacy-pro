@@ -18,8 +18,10 @@ export class RetazoService {
     codigo?: string;
     productId?: string;
     calibreId?: string;
+    desde?: string;
+    hasta?: string;
     conMovimientoOrigen?: boolean;
-  }): Observable<PaginatedResult<Retazo>> {
+  }): Observable<PaginatedResult<Retazo> & { totalAreaCm2: number | null }> {
     const page = filters?.page ?? 1;
     const pageSize = filters?.pageSize ?? 25;
 
@@ -43,6 +45,14 @@ export class RetazoService {
       params = params.set('calibre_id', filters.calibreId);
     }
 
+    if (filters?.desde) {
+      params = params.set('desde', filters.desde);
+    }
+
+    if (filters?.hasta) {
+      params = params.set('hasta', filters.hasta);
+    }
+
     if (filters?.conMovimientoOrigen) {
       params = params.set('con_movimiento_origen', '1');
     }
@@ -56,6 +66,7 @@ export class RetazoService {
         ok: boolean;
         retazos: ApiRetazo[];
         cantidad: number;
+        total_area_cm2?: number | null;
         pagina: number;
         limite: number;
       }>(url, { params })
@@ -63,6 +74,7 @@ export class RetazoService {
         map((res) => ({
           items: res.retazos.map(mapRetazo),
           total: res.cantidad,
+          totalAreaCm2: res.total_area_cm2 != null ? Number(res.total_area_cm2) : null,
           page: res.pagina,
           pageSize: res.limite,
         })),

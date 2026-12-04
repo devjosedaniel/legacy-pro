@@ -189,8 +189,8 @@
         (keyup.enter)="buscar()"
       />
       <select
-        [value]="calibreFilter()"
-        (change)="onCalibreFilterChange($any($event.target).value)"
+        [ngModel]="calibreFilter()"
+        (ngModelChange)="onCalibreFilterChange($event)"
         [disabled]="!productsLoaded()"
       >
         <option value="">Todos los calibres</option>
@@ -199,8 +199,8 @@
         }
       </select>
       <select
-        [value]="productFilter()"
-        (change)="onProductFilterChange($any($event.target).value)"
+        [ngModel]="productFilter()"
+        (ngModelChange)="onProductFilterChange($event)"
         [disabled]="!productsLoaded()"
       >
         <option value="">Todos los productos</option>
@@ -226,8 +226,45 @@
           </button>
         }
       </div>
+      <div class="retazos__dates">
+        <label class="retazos__date" for="retazo-desde">
+          <span>Desde</span>
+          <input
+            id="retazo-desde"
+            type="date"
+            [value]="fechaDesde()"
+            (change)="onFechaDesde($any($event.target).value)"
+          />
+        </label>
+        <label class="retazos__date" for="retazo-hasta">
+          <span>Hasta</span>
+          <input
+            id="retazo-hasta"
+            type="date"
+            [value]="fechaHasta()"
+            (change)="onFechaHasta($any($event.target).value)"
+          />
+        </label>
+        <span class="retazos__dates-hint">Fecha de registro del retazo</span>
+      </div>
     </div>
   </section>
+
+  @if (totalCm2() !== null) {
+    <section class="retazos__total panel">
+      <div>
+        <span class="retazos__total-label">Producto</span>
+        <strong>{{ totalProductoNombre() || 'Producto seleccionado' }}</strong>
+      </div>
+      <div class="retazos__total-metric">
+        <span class="retazos__total-label">Total de cm</span>
+        <strong class="retazos__total-figure">{{ formatArea(totalCm2()!) }}</strong>
+        <span class="retazos__total-hint">
+          Suma de ancho × alto de {{ total() }} retazo{{ total() === 1 ? '' : 's' }}
+        </span>
+      </div>
+    </section>
+  }
 
   @if (successMessage()) {
     <div class="alert alert--success">{{ successMessage() }}</div>
@@ -263,6 +300,7 @@
             <th>Dir.</th>
             <th>Estado</th>
             <th>Registrado por</th>
+            <th>Fecha</th>
             <th>Lote</th>
             <th></th>
           </tr>
@@ -298,6 +336,7 @@
               </td>
               <td>{{ retazoEstadoLabels[retazo.estado] }}</td>
               <td>{{ retazo.creadoPorNombre ?? '—' }}</td>
+              <td>{{ retazo.createdAt ? formatDate(retazo.createdAt) : '—' }}</td>
               <td>{{ retazo.loteNumero ?? '—' }}</td>
               <td class="retazos__actions">
                 @if (retazo.estado === 'disponible') {

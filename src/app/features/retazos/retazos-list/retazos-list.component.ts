@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import {
   MovementDirection,
@@ -34,6 +34,8 @@ interface RetazosSavedFilters {
   calibreId?: string;
   productId?: string;
   estado?: RetazoEstado | 'all';
+  fechaDesde?: string;
+  fechaHasta?: string;
   page?: number;
   viewTab?: RetazosViewTab;
   historialEvento?: RetazoHistorialEvento | 'all';
@@ -42,7 +44,7 @@ interface RetazosSavedFilters {
 
 @Component({
   selector: 'app-retazos-list',
-  imports: [RouterLink, ReactiveFormsModule, PaginationComponent],
+  imports: [RouterLink, ReactiveFormsModule, FormsModule, PaginationComponent],
   templateUrl: './retazos-list.component.html',
   styleUrl: './retazos-list.component.scss',
 })
@@ -62,8 +64,13 @@ export class RetazosListComponent implements OnInit {
   protected readonly calibreFilter = signal('');
   protected readonly productFilter = signal('');
   protected readonly estadoFilter = signal<RetazoEstado | 'all'>('disponible');
+  protected readonly fechaDesde = signal('');
+  protected readonly fechaHasta = signal('');
   protected readonly retazos = signal<Retazo[]>([]);
   protected readonly total = signal(0);
+  /** Suma de ancho × alto de todos los retazos del producto filtrado. Null si no hay producto. */
+  protected readonly totalCm2 = signal<number | null>(null);
+  protected readonly totalProductoId = signal('');
   protected readonly page = signal(1);
   protected readonly pageSize = PAGE_SIZE;
   protected readonly isLoading = signal(false);
@@ -98,10 +105,18 @@ export class RetazosListComponent implements OnInit {
 
   protected readonly productosFiltrados = computed(() => {
     const calibreId = this.calibreFilter();
+    const selectedId = this.productFilter();
     return this.productos().filter((product) => {
+      if (selectedId && product.id === selectedId) return true;
       if (!calibreId) return true;
       return product.plancha?.calibreId === calibreId;
     });
+  });
+
+  protected readonly totalProductoNombre = computed(() => {
+    const id = this.totalProductoId();
+    if (!id) return '';
+    return this.productService.getById(id)?.nombre ?? '';
   });
 
   protected readonly hasActiveFilters = computed(
@@ -109,6 +124,8 @@ export class RetazosListComponent implements OnInit {
       !!this.search().trim() ||
       !!this.calibreFilter() ||
       !!this.productFilter() ||
+      !!this.fechaDesde() ||
+      !!this.fechaHasta() ||
       this.estadoFilter() !== 'disponible',
   );
 
@@ -165,6 +182,16 @@ RTZ-2025-000100,DEMO-NYLO-112-67X100,30,40,`;
     this.persistFilters(this.page());
   }
 
+  protected onFechaDesde(value: string): void {
+    this.fechaDesde.set(value);
+    this.persistFilters(this.page());
+  }
+
+  protected onFechaHasta(value: string): void {
+    this.fechaHasta.set(value);
+    this.persistFilters(this.page());
+  }
+
   protected onProductFilterChange(value: string): void {
     this.productFilter.set(value);
     if (value) {
@@ -181,6 +208,8 @@ RTZ-2025-000100,DEMO-NYLO-112-67X100,30,40,`;
     this.calibreFilter.set('');
     this.productFilter.set('');
     this.estadoFilter.set('disponible');
+    this.fechaDesde.set('');
+    this.fechaHasta.set('');
     this.clearPersistedFilters();
     this.loadPage(1);
   }
@@ -222,6 +251,13 @@ RTZ-2025-000100,DEMO-NYLO-112-67X100,30,40,`;
     return formatDimensionCm(value);
   }
 
+  protected formatArea(value: number): string {
+    return `${value.toLocaleString('es-ES', {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    })} cm²`;
+  }
+
   protected direccionLabel(direccion?: MovementDirection): string {
     if (direccion === 'subida') return 'Subida — ingreso de retazo';
     if (direccion === 'bajada') return 'Bajada — consumo de retazo';
@@ -234,6 +270,8 @@ RTZ-2025-000100,DEMO-NYLO-112-67X100,30,40,`;
       calibreId: this.calibreFilter(),
       productId: this.productFilter(),
       estado: this.estadoFilter(),
+      fechaDesde: this.fechaDesde(),
+      fechaHasta: this.fechaHasta(),
       page,
       viewTab: this.viewTab(),
       historialEvento: this.historialEventoFilter(),
@@ -243,6 +281,8 @@ RTZ-2025-000100,DEMO-NYLO-112-67X100,30,40,`;
       !!payload.search?.trim() ||
       !!payload.calibreId ||
       !!payload.productId ||
+      !!payload.fechaDesde ||
+      !!payload.fechaHasta ||
       payload.estado !== 'disponible' ||
       page > 1 ||
       payload.viewTab === 'movimientos' ||
@@ -269,6 +309,8 @@ RTZ-2025-000100,DEMO-NYLO-112-67X100,30,40,`;
       this.search.set(saved.search ?? '');
       this.calibreFilter.set(saved.calibreId ?? '');
       this.productFilter.set(saved.productId ?? '');
+      this.fechaDesde.set(this.fechaValida(saved.fechaDesde));
+      this.fechaHasta.set(this.fechaValida(saved.fechaHasta));
 
       const estado = saved.estado;
       if (estado === 'all' || (estado && RETAZO_ESTADOS.includes(estado))) {
@@ -296,6 +338,20 @@ RTZ-2025-000100,DEMO-NYLO-112-67X100,30,40,`;
     }
   }
 
+  private rangoFechasValido(): boolean {
+    const desde = this.fechaDesde();
+    const hasta = this.fechaHasta();
+    if (desde && hasta && desde > hasta) {
+      this.errorMessage.set('La fecha desde no puede ser posterior a la fecha hasta.');
+      return false;
+    }
+    return true;
+  }
+
+  private fechaValida(value: string | undefined): string {
+    return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : '';
+  }
+
   private clearPersistedFilters(): void {
     try {
       localStorage.removeItem(FILTERS_STORAGE_KEY);
@@ -305,6 +361,8 @@ RTZ-2025-000100,DEMO-NYLO-112-67X100,30,40,`;
   }
 
   private loadPage(page: number): void {
+    if (!this.rangoFechasValido()) return;
+
     this.isLoading.set(true);
     this.errorMessage.set(null);
     this.successMessage.set(null);
@@ -318,12 +376,17 @@ RTZ-2025-000100,DEMO-NYLO-112-67X100,30,40,`;
         calibreId: this.calibreFilter() || undefined,
         productId: this.productFilter() || undefined,
         estado: this.estadoFilter(),
+        desde: this.fechaDesde() || undefined,
+        hasta: this.fechaHasta() || undefined,
       })
       .subscribe({
         next: (res) => {
+          const productId = this.productFilter();
           this.retazos.set(res.items);
           this.total.set(res.total);
           this.page.set(res.page);
+          this.totalProductoId.set(productId);
+          this.totalCm2.set(productId && res.totalAreaCm2 != null ? res.totalAreaCm2 : null);
           this.isLoading.set(false);
           this.persistFilters(res.page);
         },
