@@ -95,6 +95,20 @@ export class SriRecibidosListComponent implements OnInit, OnDestroy {
     this.cargar(1);
   }
 
+  protected limpiarFiltros(): void {
+    this.search.set('');
+    this.estadoFilter.set('');
+    this.tipoFilter.set('');
+    if (this.vista() === 'cuarentena') {
+      this.fechaDesde.set('');
+      this.fechaHasta.set('');
+    } else {
+      this.fechaDesde.set(this.primerDiaMes());
+      this.fechaHasta.set(this.hoy());
+    }
+    this.cargar(1);
+  }
+
   protected onVista(vista: 'lista' | 'cuarentena'): void {
     if (this.vista() === vista) return;
     this.vista.set(vista);

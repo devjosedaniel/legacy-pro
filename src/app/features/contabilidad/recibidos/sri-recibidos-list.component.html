@@ -50,6 +50,17 @@
     <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
   }
 
+  <div class="compras-page__stats">
+    <div class="compras-page__stat">
+      <span>Pendientes por ingresar</span>
+      <strong>{{ pendientes() }}</strong>
+    </div>
+    <div class="compras-page__stat">
+      <span>Con error</span>
+      <strong>{{ errores() }}</strong>
+    </div>
+  </div>
+
   <div class="sri-list__vistas">
     <button type="button" class="btn btn--sm" [class.btn--primary]="vista() === 'lista'" [class.btn--outline]="vista() !== 'lista'" (click)="onVista('lista')">
       Lista
@@ -101,6 +112,7 @@
       <input id="fechaHastaSri" type="date" [value]="fechaHasta()" (change)="onFechaHasta($any($event.target).value)" />
     </div>
     <button type="button" class="btn btn--outline" (click)="buscar()">Buscar</button>
+    <button type="button" class="btn btn--outline" (click)="limpiarFiltros()">Limpiar filtros</button>
   </section>
 
   @if (loading()) {
