@@ -1,0 +1,122 @@
+<div class="ventas-page">
+  <header class="ventas-page__header">
+    <div>
+      <h2>Guías pendientes por facturar</h2>
+      <p>{{ total() }} guías de remisión activas, no anuladas y aún sin facturar.</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn--primary"
+      [disabled]="downloading() || loading() || total() === 0"
+      (click)="descargarExcel()"
+    >
+      @if (downloading()) {
+        Descargando…
+      } @else {
+        Descargar Excel
+      }
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section class="ventas-page__filters panel">
+    <div class="field field--inline ventas-page__search">
+      <label for="buscar-guia-pendiente">Buscar</label>
+      <input
+        id="buscar-guia-pendiente"
+        type="search"
+        placeholder="Número, detalle u orden"
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+        (keyup.enter)="buscar()"
+      />
+    </div>
+    <div class="field field--inline ventas-page__filter">
+      <label>Cliente</label>
+      <app-search-select
+        [formControl]="clienteFilterControl"
+        [options]="clienteOptions()"
+        placeholder="Todos los clientes"
+        emptyMessage="Sin clientes con ese criterio"
+      />
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="ciudad-guia">Ciudad</label>
+      <select id="ciudad-guia" [value]="ciudadFilter()" (change)="onCiudad($any($event.target).value)">
+        <option value="">Todas</option>
+        @for (ciudad of ciudadOptions; track ciudad) {
+          <option [value]="ciudad">{{ ciudad }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="btn btn--outline" (click)="buscar()">Buscar</button>
+    <button type="button" class="btn btn--outline" (click)="reset()">Limpiar</button>
+  </section>
+
+  @if (loading()) {
+    <div class="ventas-page__empty panel"><p>Cargando guías pendientes...</p></div>
+  } @else if (items().length === 0) {
+    <div class="ventas-page__empty panel">
+      <h3>No hay guías pendientes</h3>
+      <p>Cambia los filtros o no hay guías por facturar en este momento.</p>
+    </div>
+  } @else {
+    <div class="ventas-page__table-wrap panel">
+      <table class="ventas-page__table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Guía remisión</th>
+            <th>Cotización</th>
+            <th>Orden</th>
+            <th>Cliente</th>
+            <th>Ciudad</th>
+            <th>Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr>
+              <td data-label="Fecha">{{ formatFecha(item.fecha) }}</td>
+              <td data-label="Guía remisión">
+                @if (puedeVerGuia()) {
+                  <a
+                    class="ventas-page__link"
+                    [routerLink]="['/dashboard/produccion/guias-remision', item.id]"
+                  >
+                    {{ item.numeroDocumento || item.secuencia }}
+                  </a>
+                } @else {
+                  <strong>{{ item.numeroDocumento || item.secuencia }}</strong>
+                }
+              </td>
+              <td data-label="Cotización">
+                @if (item.cotizacionSecuencias.length === 0) {
+                  —
+                } @else {
+                  @for (secuencia of item.cotizacionSecuencias; track secuencia) {
+                    <span class="ventas-page__muted">{{ secuencia }}</span>
+                  }
+                }
+              </td>
+              <td data-label="Orden">{{ item.ordenProduccionSecuencia || '—' }}</td>
+              <td data-label="Cliente">{{ item.clienteNombre }}</td>
+              <td data-label="Ciudad">{{ item.ciudad || '—' }}</td>
+              <td data-label="Detalle">{{ item.detalle || '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="page()"
+      [pageSize]="pageSize"
+      [total]="total()"
+      itemLabel="guías"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+</div>

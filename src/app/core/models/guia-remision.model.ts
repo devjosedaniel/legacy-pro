@@ -33,6 +33,7 @@ export interface GuiaRemision {
   puedeEditarHoja: boolean;
   creadoPor?: string;
   createdAt?: string;
+  cotizacionSecuencias: string[];
 }
 
 export interface GuiaRemisionDetalle extends GuiaRemision {
@@ -80,6 +81,8 @@ export interface ApiGuiaRemision {
     estadoorden_id?: number;
     motivo?: { facturar?: number | boolean } | null;
   } | null;
+  cotizacion?: { secuencia?: string | number | null } | null;
+  cotizaciones?: Array<{ secuencia?: string | number | null }>;
   detalles?: Array<{
     id: number;
     descripcion?: string;

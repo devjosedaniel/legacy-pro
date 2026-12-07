@@ -1,6 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, throwError } from 'rxjs';
+import { Observable, catchError, from, map, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   ApiGuiaRemision,
@@ -16,6 +16,14 @@ export interface GuiaRemisionPageFilters {
   busqueda?: string;
   clienteId?: number | null;
   estadoComprobante?: string | null;
+}
+
+export interface GuiasPendientesFacturarFilters {
+  page?: number;
+  pageSize?: number;
+  busqueda?: string;
+  clienteId?: number | null;
+  ciudad?: string | null;
 }
 
 function isFlag(value: unknown): boolean {
@@ -64,7 +72,24 @@ function mapGuia(api: ApiGuiaRemision): GuiaRemision {
     puedeEditarHoja: !!api.produccion?.id && !ESTADOS_HOJA_CERRADA.has(Number(estadoOrdenId)),
     creadoPor: api.creado?.nombre?.trim() || api.creado?.usuario,
     createdAt: api.created_at,
+    cotizacionSecuencias: cotizacionSecuencias(api),
   };
+}
+
+function padCotizacion(value: string | number | null | undefined): string {
+  if (value == null || value === '') return '';
+  return String(value).padStart(6, '0');
+}
+
+function cotizacionSecuencias(api: ApiGuiaRemision): string[] {
+  const fromMany = (api.cotizaciones ?? [])
+    .map((item) => padCotizacion(item.secuencia))
+    .filter((item) => item.length > 0);
+  if (fromMany.length > 0) {
+    return fromMany;
+  }
+  const unica = padCotizacion(api.cotizacion?.secuencia);
+  return unica ? [unica] : [];
 }
 
 function mapDetalle(api: ApiGuiaRemision): GuiaRemisionDetalle {
@@ -119,6 +144,76 @@ export class GuiaRemisionService {
           pageSize,
         })),
         catchError((err) => throwError(() => new Error(extractApiError(err)))),
+      );
+  }
+
+  fetchPendientesFacturar(
+    filters: GuiasPendientesFacturarFilters = {},
+  ): Observable<PaginatedResult<GuiaRemision>> {
+    const page = filters.page ?? 1;
+    const pageSize = filters.pageSize ?? 20;
+    let params = new HttpParams().set('pagina', String(page)).set('limite', String(pageSize));
+    const busqueda = filters.busqueda?.trim();
+    if (busqueda) {
+      params = params.set('busqueda', busqueda);
+    }
+    if (filters.clienteId) {
+      params = params.set('cliente_id', String(filters.clienteId));
+    }
+    if (filters.ciudad?.trim()) {
+      params = params.set('ciudad', filters.ciudad.trim());
+    }
+    return this.http
+      .get<{ ok: boolean; notas: ApiGuiaRemision[]; cantidad: number }>(`${this.baseUrl}/estado/facturar`, {
+        params,
+      })
+      .pipe(
+        map((res) => ({
+          items: (res.notas ?? []).map(mapGuia),
+          total: res.cantidad ?? 0,
+          page,
+          pageSize,
+        })),
+        catchError((err) => throwError(() => new Error(extractApiError(err)))),
+      );
+  }
+
+  downloadPendientesFacturarExcel(filters: {
+    clienteId?: number | null;
+    ciudad?: string | null;
+  } = {}): Observable<Blob> {
+    const body: Record<string, string | number> = {};
+    if (filters.clienteId) {
+      body['cliente_id'] = filters.clienteId;
+    }
+    if (filters.ciudad?.trim()) {
+      body['ciudad'] = filters.ciudad.trim();
+    }
+    return this.http
+      .post(`${this.baseUrl}/facturar/excel`, body, { responseType: 'blob', observe: 'response' })
+      .pipe(
+        map((res) => {
+          const blob = res.body;
+          if (!blob || blob.size === 0) {
+            throw new Error('El archivo está vacío.');
+          }
+          return blob;
+        }),
+        catchError((error: unknown) => {
+          if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
+            return from(error.error.text()).pipe(
+              switchMap((text) => {
+                try {
+                  const parsed = JSON.parse(text) as { mensaje?: string };
+                  return throwError(() => new Error(parsed.mensaje || 'No se pudo descargar el Excel.'));
+                } catch {
+                  return throwError(() => new Error(extractApiError(error)));
+                }
+              }),
+            );
+          }
+          return throwError(() => new Error(extractApiError(error)));
+        }),
       );
   }
 

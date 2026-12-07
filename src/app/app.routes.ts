@@ -264,6 +264,74 @@ export const routes: Routes = [
         canActivate: [permisoGuard('cotizaciones')],
       },
       {
+        path: 'ventas/facturas',
+        loadComponent: () =>
+          import('./features/ventas/facturas/facturas-list.component').then((m) => m.FacturasListComponent),
+        canActivate: [permisoGuard('facturas')],
+      },
+      {
+        path: 'ventas/facturas/nuevo',
+        loadComponent: () =>
+          import('./features/ventas/facturas/factura-form.component').then((m) => m.FacturaFormComponent),
+        canActivate: [permisoGuard('facturas')],
+      },
+      {
+        path: 'ventas/facturas/:id',
+        loadComponent: () =>
+          import('./features/ventas/facturas/factura-detail.component').then((m) => m.FacturaDetailComponent),
+        canActivate: [permisoGuard('facturas')],
+      },
+      {
+        path: 'ventas/abonos',
+        loadComponent: () =>
+          import('./features/ventas/abonos/abonos-list.component').then((m) => m.AbonosListComponent),
+        canActivate: [permisoGuard('abonos')],
+      },
+      {
+        path: 'ventas/abonos/nuevo',
+        loadComponent: () =>
+          import('./features/ventas/abonos/abono-form.component').then((m) => m.AbonoFormComponent),
+        canActivate: [permisoGuard('abonos')],
+      },
+      {
+        path: 'ventas/abonos/:id',
+        loadComponent: () =>
+          import('./features/ventas/abonos/abono-detail.component').then((m) => m.AbonoDetailComponent),
+        canActivate: [permisoGuard('abonos')],
+      },
+      {
+        path: 'ventas/guias-pendientes-facturar',
+        loadComponent: () =>
+          import('./features/ventas/guias-pendientes-facturar/guias-pendientes-facturar-list.component').then(
+            (m) => m.GuiasPendientesFacturarListComponent,
+          ),
+        canActivate: [permisoGuard('guias-pendientes-facturar')],
+      },
+      {
+        path: 'ventas/notas-credito',
+        loadComponent: () =>
+          import('./features/ventas/notas-credito/notas-credito-list.component').then(
+            (m) => m.NotasCreditoListComponent,
+          ),
+        canActivate: [permisoGuard('notas-credito')],
+      },
+      {
+        path: 'ventas/notas-credito/nueva',
+        loadComponent: () =>
+          import('./features/ventas/notas-credito/nota-credito-form.component').then(
+            (m) => m.NotaCreditoFormComponent,
+          ),
+        canActivate: [permisoGuard('notas-credito')],
+      },
+      {
+        path: 'ventas/notas-credito/:id',
+        loadComponent: () =>
+          import('./features/ventas/notas-credito/nota-credito-detail.component').then(
+            (m) => m.NotaCreditoDetailComponent,
+          ),
+        canActivate: [permisoGuard('notas-credito')],
+      },
+      {
         path: 'produccion/guias-remision/:id',
         loadComponent: () =>
           import('./features/produccion/guias-remision/guia-remision-detail.component').then(

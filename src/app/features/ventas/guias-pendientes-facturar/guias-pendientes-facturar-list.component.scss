@@ -1,0 +1,11 @@
+@use '../ventas-page';
+
+.ventas-page__link {
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
