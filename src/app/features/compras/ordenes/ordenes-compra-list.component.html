@@ -1,0 +1,140 @@
+<div class="compras-page">
+  <header class="compras-page__header">
+    <div>
+      <h2>Órdenes de compra</h2>
+      <p>Solicitudes a proveedores, con PDF y envío por correo.</p>
+    </div>
+    <div class="compras-page__header-actions">
+      <button type="button" class="btn btn--outline" [disabled]="downloading()" (click)="descargar('pdf')">
+        @if (downloading() === 'pdf') { Generando PDF... } @else { Descargar PDF }
+      </button>
+      <button type="button" class="btn btn--outline" [disabled]="downloading()" (click)="descargar('excel')">
+        @if (downloading() === 'excel') { Generando Excel... } @else { Descargar Excel }
+      </button>
+      <a routerLink="/dashboard/compras/ordenes/nueva" class="btn btn--primary">+ Nueva orden</a>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success" role="status">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section class="compras-page__filters panel">
+    <div class="field field--inline compras-page__search">
+      <label for="buscarOrden">Buscar</label>
+      <input
+        id="buscarOrden"
+        type="search"
+        placeholder="Número, proveedor o producto"
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+        (keyup.enter)="buscar()"
+      />
+    </div>
+    <div class="field field--inline ordenes-list__filter">
+      <label>Proveedor</label>
+      <app-search-select
+        [formControl]="proveedorControl"
+        [options]="proveedorOptions()"
+        placeholder="Todos"
+        emptyMessage="Sin proveedores"
+      />
+    </div>
+    <div class="field field--inline ordenes-list__filter ordenes-list__filter--sm">
+      <label for="estadoOrden">Estado</label>
+      <select id="estadoOrden" [value]="estadoFilter()" (change)="onEstado($any($event.target).value)">
+        <option value="">Todos</option>
+        @for (flujo of flujos; track flujo.id) {
+          <option [value]="flujo.id">{{ flujo.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="field field--inline ordenes-list__filter--sm">
+      <label for="fechaDesdeOc">Desde</label>
+      <input id="fechaDesdeOc" type="date" [value]="fechaDesde()" (change)="onFechaDesde($any($event.target).value)" />
+    </div>
+    <div class="field field--inline ordenes-list__filter--sm">
+      <label for="fechaHastaOc">Hasta</label>
+      <input id="fechaHastaOc" type="date" [value]="fechaHasta()" (change)="onFechaHasta($any($event.target).value)" />
+    </div>
+    <button type="button" class="btn btn--outline" (click)="buscar()">Buscar</button>
+  </section>
+
+  @if (loading()) {
+    <div class="compras-page__empty panel"><p>Cargando órdenes...</p></div>
+  } @else if (items().length === 0) {
+    <div class="compras-page__empty panel">
+      <h3>No hay órdenes de compra</h3>
+      <p>Registra una orden para enviarla al proveedor.</p>
+      <a routerLink="/dashboard/compras/ordenes/nueva" class="btn btn--primary">+ Nueva orden</a>
+    </div>
+  } @else {
+    <div class="compras-page__table-wrap panel">
+      <table class="compras-page__table">
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Fecha</th>
+            <th>Proveedor</th>
+            <th>Urgencia</th>
+            <th>Estado</th>
+            <th>Recepción</th>
+            <th>Total</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr class="ordenes-list__row" (click)="abrir(item)">
+              <td data-label="Número"><strong>{{ padOrdenSecuencia(item.secuencia) }}</strong></td>
+              <td data-label="Fecha">{{ formatFecha(item.fecha) }}</td>
+              <td data-label="Proveedor">{{ item.proveedorNombre || '—' }}</td>
+              <td data-label="Urgencia">
+                <span
+                  class="badge"
+                  [class.badge--urgente]="item.urgencia === 2"
+                  [class.badge--emergente]="item.urgencia === 3"
+                  [class.badge--otro]="item.urgencia === 1"
+                >
+                  {{ urgenciaNombre(item.urgencia) }}
+                </span>
+              </td>
+              <td data-label="Estado">
+                <span class="badge" [attr.data-flujo]="ordenFlujo(item)">
+                  {{ ordenFlujoNombre(ordenFlujo(item)) }}
+                </span>
+              </td>
+              <td data-label="Recepción">{{ progreso(item) }}</td>
+              <td data-label="Total">
+                @if (item.usarPrecios) {
+                  {{ item.valorTotal | currency:'USD':'symbol':'1.2-2' }}
+                } @else {
+                  <span class="compras-page__muted">—</span>
+                }
+              </td>
+              <td class="compras-page__actions">
+                <a
+                  [routerLink]="['/dashboard/compras/ordenes', item.id]"
+                  class="btn btn--outline btn--sm"
+                  (click)="$event.stopPropagation()"
+                >
+                  Ver
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="page()"
+      [pageSize]="pageSize"
+      [total]="total()"
+      itemLabel="órdenes"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+</div>

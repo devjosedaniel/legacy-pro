@@ -1,0 +1,158 @@
+<div class="compras-page">
+  <header class="compras-page__header">
+    <div>
+      <a routerLink="/dashboard/compras/ordenes" class="compras-page__back">← Órdenes</a>
+      <h2>
+        @if (editId()) {
+          Editar orden {{ padOrdenSecuencia(secuencia()) }}
+        } @else if (duplicando()) {
+          Nueva orden (copia)
+        } @else {
+          Nueva orden de compra
+        }
+      </h2>
+      <p>
+        @if (editId()) {
+          Puedes corregir la orden mientras no se haya enviado al proveedor.
+        } @else if (duplicando()) {
+          Revisa fechas y líneas. Se guardará con un número nuevo.
+        } @else {
+          Solicitud al proveedor. El PDF y el correo se envían desde la ficha.
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel orden-form__card"><p>Cargando orden...</p></div>
+  } @else {
+    <form class="panel orden-form__card" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <div class="field-row">
+        <div class="field orden-form__proveedor">
+          <label>Proveedor</label>
+          <app-search-select
+            formControlName="proveedorId"
+            [options]="proveedorOptions()"
+            placeholder="Buscar proveedor"
+            emptyMessage="Sin proveedores"
+          />
+          @if (form.controls.proveedorId.value && emailsProveedor().length === 0) {
+            <p class="field__hint">Este proveedor no tiene correo. Podrás agregar uno al enviar.</p>
+          }
+        </div>
+        <div class="field">
+          <label for="fechaOrden">Fecha</label>
+          <input id="fechaOrden" type="date" formControlName="fecha" />
+        </div>
+        <div class="field">
+          <label for="fechaEntregaOrden">Fecha de entrega</label>
+          <input id="fechaEntregaOrden" type="date" formControlName="fechaEntrega" />
+        </div>
+        <div class="field">
+          <label for="urgenciaOrden">Urgencia</label>
+          <select id="urgenciaOrden" formControlName="urgencia">
+            @for (item of urgencias; track item.id) {
+              <option [ngValue]="item.id">{{ item.nombre }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="obsOrden">Observación</label>
+        <textarea id="obsOrden" rows="2" formControlName="observacion"></textarea>
+      </div>
+
+      <label class="checkbox orden-form__check">
+        <input type="checkbox" formControlName="usarPrecios" />
+        <span class="checkbox__mark"></span>
+        Incluir precios en la orden
+      </label>
+
+      <div class="orden-form__block">
+        <div class="orden-form__block-head">
+          <h3>Líneas</h3>
+          <button type="button" class="btn btn--outline btn--sm" (click)="agregarLinea()">+ Línea</button>
+        </div>
+
+        @for (linea of detalles.controls; track $index; let i = $index) {
+          <div class="orden-form__linea" [formGroup]="lineaGroup(i)">
+            <div class="field orden-form__desc" (click)="$event.stopPropagation()">
+              <label>Descripción</label>
+              <input
+                type="text"
+                formControlName="descripcion"
+                autocomplete="off"
+                (input)="onDescripcionInput(i, $event)"
+                (focus)="onDescripcionInput(i, $event)"
+                (keydown.enter)="onDescripcionEnter(i, $event)"
+              />
+              @if (sugerencias(i).length) {
+                <ul class="orden-form__suggest">
+                  @for (producto of sugerencias(i); track producto.id) {
+                    <li>
+                      <button type="button" (click)="elegirProducto(i, producto, $event)">
+                        {{ producto.nombre }}
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+            </div>
+            <div class="field">
+              <label>Cantidad</label>
+              <input type="number" min="1" step="1" formControlName="cantidad" />
+            </div>
+            <div class="field">
+              <label>Unidad</label>
+              <select formControlName="unidad">
+                @for (unidad of unidades; track unidad) {
+                  <option [ngValue]="unidad">{{ unidad }}</option>
+                }
+              </select>
+            </div>
+            @if (form.controls.usarPrecios.value) {
+              <div class="field">
+                <label>Precio</label>
+                <input type="number" min="0" step="0.01" formControlName="precio" />
+              </div>
+            }
+            <button
+              type="button"
+              class="btn btn--ghost btn--sm orden-form__quitar"
+              [disabled]="detalles.length === 1"
+              (click)="quitarLinea(i)"
+            >
+              Quitar
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (form.controls.usarPrecios.value) {
+        <p class="orden-form__total">Total: {{ totalOrden() | currency: 'USD':'symbol':'1.2-2' }}</p>
+      }
+
+      <div class="orden-form__actions">
+        @if (editId()) {
+          <a [routerLink]="['/dashboard/compras/ordenes', editId()]" class="btn btn--ghost">Cancelar</a>
+        } @else {
+          <a routerLink="/dashboard/compras/ordenes" class="btn btn--ghost">Cancelar</a>
+        }
+        <button type="submit" class="btn btn--primary" [disabled]="isSaving()">
+          @if (isSaving()) {
+            Guardando...
+          } @else if (editId()) {
+            Guardar cambios
+          } @else {
+            Guardar orden
+          }
+        </button>
+      </div>
+    </form>
+  }
+</div>

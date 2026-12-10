@@ -1,0 +1,122 @@
+@use '../compras-page';
+
+.compras-page__back {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  color: var(--color-text-muted);
+}
+
+.orden-form__card {
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.orden-form__proveedor {
+  flex: 1.4;
+  min-width: 16rem;
+}
+
+.orden-form__check {
+  margin: 0.25rem 0 1.25rem;
+}
+
+.orden-form__block {
+  margin-top: 0.25rem;
+}
+
+.orden-form__block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+}
+
+.orden-form__desc {
+  position: relative;
+}
+
+.orden-form__suggest {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin: 0;
+  padding: 0.25rem 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  max-height: 12rem;
+  overflow-y: auto;
+
+  button {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: 0;
+    padding: 0.45rem 0.75rem;
+    cursor: pointer;
+    font-size: 0.85rem;
+
+    &:hover {
+      background: var(--color-bg);
+    }
+  }
+}
+
+.orden-form__linea {
+  display: grid;
+  grid-template-columns: minmax(12rem, 1fr) 7rem 7.5rem auto;
+  gap: 0.65rem 0.75rem;
+  align-items: end;
+  padding: 0.85rem 0;
+  border-top: 1px solid var(--color-border);
+
+  .field {
+    margin-bottom: 0;
+  }
+}
+
+.orden-form__linea:has(.field:nth-child(4)) {
+  grid-template-columns: minmax(12rem, 1fr) 7rem 7.5rem 7.5rem auto;
+}
+
+.orden-form__quitar {
+  margin-bottom: 0.15rem;
+  justify-self: start;
+}
+
+.orden-form__total {
+  margin: 1rem 0 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.orden-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 800px) {
+  .orden-form__linea,
+  .orden-form__linea:has(.field:nth-child(4)) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .orden-form__desc {
+    grid-column: 1 / -1;
+  }
+
+  .orden-form__quitar {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,27 @@
+@use '../compras-page';
+
+.ordenes-list__filter {
+  flex: 0 1 16rem;
+  max-width: 18rem;
+}
+
+.ordenes-list__filter--sm {
+  flex-basis: 11rem;
+  max-width: 13rem;
+}
+
+.ordenes-list__row {
+  cursor: pointer;
+
+  &:hover td {
+    background: var(--color-bg);
+  }
+}
+
+.badge--urgente { background: #ffedd5; color: #c2410c; }
+.badge--emergente { background: #fee2e2; color: #b91c1c; }
+.badge[data-flujo='borrador'] { background: #f1f5f9; color: var(--color-text-muted); }
+.badge[data-flujo='enviada'] { background: #dbeafe; color: #1d4ed8; }
+.badge[data-flujo='parcial'] { background: #fef3c7; color: #b45309; }
+.badge[data-flujo='recibida'] { background: #d1fae5; color: #047857; }
+.badge[data-flujo='anulada'] { background: #fee2e2; color: #b91c1c; }

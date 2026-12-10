@@ -1,0 +1,216 @@
+<div class="orden-detail">
+  <header class="orden-detail__header">
+    <a routerLink="/dashboard/compras/ordenes" class="orden-detail__back">← Órdenes</a>
+    <div>
+      <h2>
+        Orden {{ item() ? padOrdenSecuencia(item()!.secuencia) : '' }}
+      </h2>
+      <p>{{ item()?.proveedorNombre || 'Orden de compra' }}</p>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success" role="status">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel orden-detail__card"><p>Cargando orden...</p></div>
+  } @else if (item(); as o) {
+    <div class="orden-detail__actions">
+      @if (puedeEditarOrden(o)) {
+        <a [routerLink]="['/dashboard/compras/ordenes', o.id, 'editar']" class="btn btn--outline btn--sm">Editar</a>
+      }
+      <a
+        [routerLink]="['/dashboard/compras/ordenes/nueva']"
+        [queryParams]="{ duplicar: o.id }"
+        class="btn btn--outline btn--sm"
+      >
+        Duplicar
+      </a>
+      <button type="button" class="btn btn--primary btn--sm" [disabled]="downloading()" (click)="downloadPdf()">
+        {{ downloading() ? 'Generando PDF…' : 'Descargar PDF' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn--outline btn--sm"
+        [disabled]="sending() || o.anulado"
+        (click)="showEmail.set(true)"
+      >
+        {{ o.enviado ? 'Reenviar' : 'Enviar al proveedor' }}
+      </button>
+      @if (!o.anulado && !o.despachado) {
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="marking()" (click)="showMarcar.set(true)">
+          Marcar recibida
+        </button>
+        <button type="button" class="btn btn--outline btn--sm orden-detail__danger" (click)="motivoAnula = ''; showAnular.set(true)">
+          Anular
+        </button>
+      }
+    </div>
+
+    @if (showEmail()) {
+      <section class="panel orden-detail__card">
+        <h3>{{ o.enviado ? 'Reenviar orden' : 'Enviar al proveedor' }}</h3>
+        <p class="orden-detail__muted">Se enviará el PDF a estos correos (con copia interna de Serflex):</p>
+        <ul class="orden-detail__mails">
+          @for (mail of destinatarios(); track mail) {
+            <li>{{ mail }}</li>
+          } @empty {
+            <li>No hay correos válidos todavía.</li>
+          }
+        </ul>
+        <div class="field">
+          <label for="extraEmail">Correos adicionales</label>
+          <input
+            id="extraEmail"
+            type="text"
+            [ngModel]="extraEmail()"
+            (ngModelChange)="extraEmail.set($event)"
+            placeholder="otro@correo.com, compras@proveedor.com"
+          />
+        </div>
+        <div class="orden-detail__actions">
+          <button type="button" class="btn btn--outline" (click)="showEmail.set(false)">Cancelar</button>
+          <button
+            type="button"
+            class="btn btn--primary"
+            [disabled]="sending() || destinatarios().length === 0"
+            (click)="confirmarEmail()"
+          >
+            {{ sending() ? 'Enviando…' : 'Confirmar envío' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (showAnular()) {
+      <section class="panel orden-detail__card">
+        <h3>Anular orden</h3>
+        <p>
+          La orden quedará anulada y no se podrá despachar ni enviar.
+          @if (o.enviado) {
+            Ya fue enviada al proveedor; avísale si corresponde.
+          }
+        </p>
+        <div class="field">
+          <label for="motivoAnulaOc">Motivo *</label>
+          <textarea id="motivoAnulaOc" rows="3" [(ngModel)]="motivoAnula"></textarea>
+        </div>
+        <div class="orden-detail__actions">
+          <button type="button" class="btn btn--outline" (click)="showAnular.set(false)">Cancelar</button>
+          <button type="button" class="btn btn--primary" [disabled]="anulating()" (click)="confirmarAnular()">
+            Confirmar anulación
+          </button>
+        </div>
+      </section>
+    }
+
+    <section class="panel orden-detail__card">
+      <div class="orden-detail__meta">
+        <div><span>Fecha</span><strong>{{ formatFecha(o.fecha) }}</strong></div>
+        <div><span>Entrega</span><strong>{{ formatFecha(o.fechaEntrega) }}</strong></div>
+        <div><span>Proveedor</span><strong>{{ o.proveedorNombre || '—' }}</strong></div>
+        <div>
+          <span>Urgencia</span>
+          <strong
+            class="badge"
+            [class.badge--urgente]="o.urgencia === 2"
+            [class.badge--emergente]="o.urgencia === 3"
+            [class.badge--otro]="o.urgencia === 1"
+          >
+            {{ urgenciaNombre(o.urgencia) }}
+          </strong>
+        </div>
+        <div>
+          <span>Estado</span>
+          <strong class="badge" [attr.data-flujo]="ordenFlujo(o)">{{ ordenFlujoNombre(ordenFlujo(o)) }}</strong>
+        </div>
+        <div><span>Recepción</span><strong>{{ o.despachadoTotal }} / {{ o.cantidadTotal }}</strong></div>
+      </div>
+      <p class="orden-detail__obs"><strong>Observación:</strong> {{ o.observacion || '—' }}</p>
+      @if (o.creadoNombre) {
+        <p class="orden-detail__muted">Creada por {{ o.creadoNombre }}</p>
+      }
+      @if (o.anulado && o.motivoAnula) {
+        <p class="orden-detail__anula">
+          Anulación: {{ o.motivoAnula }}
+          @if (o.anuladoPorNombre) {
+            · {{ o.anuladoPorNombre }}
+          }
+        </p>
+      }
+    </section>
+
+    <section class="panel orden-detail__card">
+      <h3>Líneas</h3>
+      <div class="orden-detail__table-wrap">
+        <table class="orden-detail__table">
+          <thead>
+            <tr>
+              <th>Descripción</th>
+              <th>Cantidad</th>
+              <th>Unidad</th>
+              @if (o.usarPrecios) {
+                <th>Precio</th>
+                <th>Subtotal</th>
+              }
+              <th>Recibido</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (linea of o.detalles; track linea.id) {
+              <tr>
+                <td>{{ linea.descripcion }}</td>
+                <td>{{ linea.cantidad }}</td>
+                <td>{{ linea.unidad }}</td>
+                @if (o.usarPrecios) {
+                  <td>{{ linea.precio | currency:'USD':'symbol':'1.2-2' }}</td>
+                  <td>{{ subtotal(linea.cantidad, linea.precio) | currency:'USD':'symbol':'1.2-2' }}</td>
+                }
+                <td>
+                  @if (!o.anulado && !o.despachado) {
+                    <input
+                      type="number"
+                      min="0"
+                      [max]="linea.cantidad"
+                      step="1"
+                      class="orden-detail__qty"
+                      [ngModel]="despachos()[linea.id]"
+                      (ngModelChange)="setDespacho(linea.id, $event)"
+                    />
+                    <span class="orden-detail__max">/ {{ linea.cantidad }}</span>
+                  } @else {
+                    {{ linea.despachado }} / {{ linea.cantidad }}
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (o.usarPrecios) {
+        <p class="orden-detail__total">Total: {{ total(o) | currency:'USD':'symbol':'1.2-2' }}</p>
+      }
+      @if (!o.anulado && !o.despachado) {
+        <div class="orden-detail__actions">
+          <button type="button" class="btn btn--outline" [disabled]="savingDespacho()" (click)="guardarDespacho()">
+            {{ savingDespacho() ? 'Guardando…' : 'Guardar recepción' }}
+          </button>
+        </div>
+      }
+    </section>
+  }
+</div>
+
+<app-confirm-dialog
+  [open]="showMarcar()"
+  title="Marcar como recibida"
+  message="Se completará la cantidad pedida en todas las líneas y la orden quedará recibida. ¿Continuar?"
+  confirmLabel="Marcar recibida"
+  [loading]="marking()"
+  (confirmed)="confirmarMarcar()"
+  (cancelled)="showMarcar.set(false)"
+/>
