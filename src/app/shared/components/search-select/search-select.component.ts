@@ -1,7 +1,10 @@
 import {
+  afterNextRender,
   Component,
+  DestroyRef,
   ElementRef,
   HostListener,
+  Injector,
   ViewChild,
   forwardRef,
   input,
@@ -21,6 +24,9 @@ export interface SearchSelectOption {
   selector: 'app-search-select',
   templateUrl: './search-select.component.html',
   styleUrl: './search-select.component.scss',
+  host: {
+    '[class.search-select-host--open]': 'open()',
+  },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -31,8 +37,12 @@ export interface SearchSelectOption {
 })
 export class SearchSelectComponent implements ControlValueAccessor {
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
+  private readonly destroyRef = inject(DestroyRef);
 
+  @ViewChild('trigger') private trigger?: ElementRef<HTMLButtonElement>;
   @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('optionsList') private optionsList?: ElementRef<HTMLUListElement>;
 
   readonly options = input<SearchSelectOption[]>([]);
   readonly placeholder = input('Seleccionar…');
@@ -44,6 +54,21 @@ export class SearchSelectComponent implements ControlValueAccessor {
   protected readonly query = signal('');
   protected readonly disabled = signal(false);
   protected readonly value = signal('');
+  protected readonly panelTop = signal(0);
+  protected readonly panelLeft = signal(0);
+  protected readonly panelWidth = signal(0);
+
+  constructor() {
+    const reposition = () => {
+      if (this.open()) this.syncPanelPosition();
+    };
+    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', reposition);
+    this.destroyRef.onDestroy(() => {
+      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', reposition);
+    });
+  }
 
   protected readonly selectedOption = computed(() =>
     this.options().find((option) => option.value === this.value()) ?? null,
@@ -105,7 +130,8 @@ export class SearchSelectComponent implements ControlValueAccessor {
 
     this.open.set(true);
     this.query.set('');
-    queueMicrotask(() => this.searchInput?.nativeElement.focus());
+    this.syncPanelPosition();
+    this.focusSearch();
   }
 
   protected onSearchInput(value: string): void {
@@ -134,5 +160,39 @@ export class SearchSelectComponent implements ControlValueAccessor {
     this.open.set(false);
     this.query.set('');
     this.onTouched();
+  }
+
+  private focusSearch(): void {
+    afterNextRender(
+      () => {
+        this.syncPanelPosition();
+        this.scrollToSelected();
+        setTimeout(() => {
+          this.scrollToSelected();
+          this.searchInput?.nativeElement.focus();
+        });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private scrollToSelected(): void {
+    const list = this.optionsList?.nativeElement;
+    if (!list) return;
+    const selected = list.querySelector<HTMLElement>('.search-select__option--selected');
+    if (!selected) return;
+    const row = selected.closest('li') ?? selected;
+    const listRect = list.getBoundingClientRect();
+    const rowRect = row.getBoundingClientRect();
+    list.scrollTop += rowRect.top - listRect.top - list.clientHeight / 2 + rowRect.height / 2;
+  }
+
+  private syncPanelPosition(): void {
+    const el = this.trigger?.nativeElement;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    this.panelTop.set(rect.bottom + 6);
+    this.panelLeft.set(rect.left);
+    this.panelWidth.set(Math.max(rect.width, 220));
   }
 }

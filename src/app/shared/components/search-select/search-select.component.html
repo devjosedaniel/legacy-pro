@@ -4,6 +4,7 @@
   [class.search-select--disabled]="disabled()"
 >
   <button
+    #trigger
     type="button"
     class="search-select__trigger"
     [id]="inputId() || null"
@@ -13,7 +14,7 @@
     aria-haspopup="listbox"
   >
     @if (selectedOption(); as selected) {
-      <span class="search-select__value">{{ selected.label }}</span>
+      <span class="search-select__value" [title]="selected.label">{{ selected.label }}</span>
     } @else {
       <span class="search-select__placeholder">{{ placeholder() }}</span>
     }
@@ -37,7 +38,12 @@
   </button>
 
   @if (open()) {
-    <div class="search-select__panel">
+    <div
+      class="search-select__panel"
+      [style.top.px]="panelTop()"
+      [style.left.px]="panelLeft()"
+      [style.width.px]="panelWidth()"
+    >
       <div class="search-select__search-wrap">
         <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
           <path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd" />
@@ -50,10 +56,11 @@
           [value]="query()"
           (input)="onSearchInput($any($event.target).value)"
           (click)="$event.stopPropagation()"
+          (mousedown)="$event.stopPropagation()"
         />
       </div>
 
-      <ul class="search-select__list" role="listbox">
+      <ul #optionsList class="search-select__list" role="listbox">
         @if (filteredOptions().length === 0) {
           <li class="search-select__empty">{{ emptyMessage() }}</li>
         } @else {

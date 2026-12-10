@@ -282,6 +282,18 @@ export const routes: Routes = [
         canActivate: [permisoGuard('facturas')],
       },
       {
+        path: 'ventas/cxc',
+        loadComponent: () =>
+          import('./features/ventas/cxc/cxc-list.component').then((m) => m.CxcListComponent),
+        canActivate: [permisoGuard('cxc')],
+      },
+      {
+        path: 'ventas/cxc/:id',
+        loadComponent: () =>
+          import('./features/ventas/cxc/cxc-detail.component').then((m) => m.CxcDetailComponent),
+        canActivate: [permisoGuard('cxc')],
+      },
+      {
         path: 'ventas/abonos',
         loadComponent: () =>
           import('./features/ventas/abonos/abonos-list.component').then((m) => m.AbonosListComponent),
@@ -298,6 +310,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/ventas/abonos/abono-detail.component').then((m) => m.AbonoDetailComponent),
         canActivate: [permisoGuard('abonos')],
+      },
+      {
+        path: 'ventas/control-facturas',
+        loadComponent: () =>
+          import('./features/ventas/control-facturas/control-facturas.component').then(
+            (m) => m.ControlFacturasComponent,
+          ),
+        canActivate: [permisoGuard('control-facturas')],
       },
       {
         path: 'ventas/guias-pendientes-facturar',

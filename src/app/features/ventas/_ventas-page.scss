@@ -52,10 +52,26 @@
   align-items: flex-end;
   padding: 1rem 1.25rem;
   margin-bottom: 1.25rem;
+
+  > .field {
+    margin-bottom: 0;
+  }
+}
+
+.ventas-page__filter {
+  flex: 0 1 16rem;
+  max-width: 18rem;
+  min-width: 0;
+}
+
+.ventas-page__filter--sm {
+  flex-basis: 12rem;
+  max-width: 14rem;
 }
 
 .ventas-page__search {
   flex: 1 1 16rem;
+  min-width: 14rem;
 
   input {
     width: 100%;
@@ -97,6 +113,10 @@
   tbody tr:hover {
     background: var(--color-bg);
   }
+}
+
+.ventas-page__row {
+  cursor: pointer;
 }
 
 .ventas-page__muted {

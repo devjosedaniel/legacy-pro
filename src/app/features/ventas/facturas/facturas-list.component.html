@@ -5,6 +5,7 @@
       <p>{{ total() }} facturas según los filtros.</p>
     </div>
     <div class="ventas-page__header-actions">
+      <a routerLink="/dashboard/ventas/facturas/nuevo" class="btn btn--primary">Nueva factura</a>
       <button type="button" class="btn btn--outline" [disabled]="downloading() === 'analisis'" (click)="descargarAnalisis()">
         {{ downloading() === 'analisis' ? 'Generando…' : 'Análisis 3 meses' }}
       </button>
@@ -89,12 +90,12 @@
         </thead>
         <tbody>
           @for (item of items(); track item.id) {
-            <tr>
+            <tr class="ventas-page__row" (click)="abrir(item)">
               <td data-label="Fecha">{{ formatFecha(item.fecha) }}</td>
               <td data-label="Factura">
                 <strong>{{ item.numeroDocumento || '—' }}</strong>
                 @if (item.urlRide) {
-                  <a class="ventas-page__muted" [href]="item.urlRide" target="_blank" rel="noopener">RIDE</a>
+                  <a class="ventas-page__muted" [href]="item.urlRide" target="_blank" rel="noopener" (click)="$event.stopPropagation()">RIDE</a>
                 }
               </td>
               <td data-label="Cliente">{{ item.clienteNombre || '—' }}</td>

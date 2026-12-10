@@ -1,0 +1,576 @@
+<div class="factura-form">
+  <header class="factura-form__header">
+    <a routerLink="/dashboard/ventas/facturas" class="factura-form__back">← Volver</a>
+    <div>
+      <h2>Nueva factura</h2>
+      <p>Se registra con la misma API de Legacy.</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error">{{ errorMessage() }}</div>
+  }
+  @if (confirmarFecha()) {
+    <div class="alert alert--error">
+      Pulsa Guardar otra vez para confirmar la fecha fuera de rango.
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+    <div class="factura-form__top">
+      <section class="panel factura-form__card">
+        <h3>Cliente</h3>
+        <div class="factura-form__compact">
+          <div class="field" [class.field--error]="form.controls.fecha.invalid && form.controls.fecha.touched">
+            <label for="fecha">Fecha *</label>
+            <input id="fecha" type="date" formControlName="fecha" />
+          </div>
+          <div class="field factura-form__cliente" [class.field--error]="form.controls.clienteId.invalid && form.controls.clienteId.touched">
+            <label>Cliente *</label>
+            <app-search-select
+              formControlName="clienteId"
+              [options]="clienteOptions()"
+              placeholder="Seleccionar cliente"
+              emptyMessage="Sin clientes"
+            />
+          </div>
+          <div class="field factura-form__credito">
+            <label for="credito">Crédito *</label>
+            <input id="credito" type="number" min="0" formControlName="credito" />
+          </div>
+        </div>
+        <div class="field" [class.field--error]="form.controls.email.invalid && form.controls.email.touched">
+          <label for="email">Correo (separados por coma) *</label>
+          <input id="email" type="text" formControlName="email" />
+        </div>
+        @if (clienteSel()?.valorMinimo) {
+          <div class="factura-form__alerta factura-form__alerta--info" role="status">
+            <strong>Valor mínimo: $ {{ clienteSel()?.valorMinimo }}</strong>
+            <span>La factura de este cliente no debería quedar por debajo de ese monto.</span>
+          </div>
+        }
+        <div class="factura-form__compact factura-form__compact--end">
+          <div class="field">
+            <label for="duplicar">Duplicar (secuencia)</label>
+            <input id="duplicar" type="text" formControlName="duplicar" placeholder="2454" />
+          </div>
+          <button type="button" class="btn btn--outline btn--sm" [disabled]="loadingDup()" (click)="duplicar()">
+            {{ loadingDup() ? 'Cargando…' : 'Cargar' }}
+          </button>
+        </div>
+      </section>
+
+      <section class="panel factura-form__card">
+        <div class="factura-form__section-head">
+          <h3>Adicionales</h3>
+          <button type="button" class="btn btn--outline btn--sm" (click)="agregarAdicional()">+ Campo</button>
+        </div>
+        <div formArrayName="adicionales" class="factura-form__adicionales">
+          @if (adicionales.length === 0) {
+            <p class="factura-form__hint">Sin campos extra.</p>
+          }
+          @for (ad of adicionales.controls; track ad; let i = $index) {
+            <div class="factura-form__adicional" [formGroupName]="i">
+              <input formControlName="nombre" placeholder="Nombre" />
+              <input formControlName="valor" placeholder="Valor" />
+              <button type="button" class="btn btn--outline btn--sm" (click)="quitarAdicional(ad)">×</button>
+            </div>
+          }
+        </div>
+        @if (guias().length) {
+          <p class="factura-form__hint">
+            Guías:
+            @for (g of guias(); track g.id; let i = $index) {
+              <button type="button" class="btn btn--outline btn--sm" (click)="quitarGuia(i)">{{ g.numero }} ×</button>
+            }
+          </p>
+        }
+        @if (cotizaciones().length) {
+          <p class="factura-form__hint">
+            Cotizaciones:
+            @for (c of cotizaciones(); track c.id; let i = $index) {
+              <button type="button" class="btn btn--outline btn--sm" (click)="quitarCotiz(i)">{{ c.secuencia }} ×</button>
+            }
+          </p>
+        }
+      </section>
+    </div>
+
+    <section class="panel factura-form__card factura-form__card--tight">
+      <div class="factura-form__compact">
+        <div class="field">
+          <label for="numeroGuia">Guía</label>
+          <input id="numeroGuia" type="text" formControlName="numeroGuia" (keydown.enter)="$event.preventDefault(); cargarGuia()" />
+        </div>
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="loadingGuia()" (click)="cargarGuia()">
+          {{ loadingGuia() ? '…' : 'Cargar' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn--outline btn--sm"
+          [disabled]="loadingGuiaPend() || !form.controls.clienteId.value"
+          (click)="listarGuiasPendientes()"
+        >
+          {{ loadingGuiaPend() ? '…' : 'Pendientes' }}
+        </button>
+        <div class="field">
+          <label for="referencia">Referencia</label>
+          <input id="referencia" type="text" formControlName="referencia" (keydown.enter)="$event.preventDefault(); buscarReferencia()" />
+        </div>
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="loadingRef()" (click)="buscarReferencia()">
+          {{ loadingRef() ? '…' : 'Buscar' }}
+        </button>
+        <div class="field">
+          <label for="numeroCotiz">Cotización</label>
+          <input id="numeroCotiz" type="text" formControlName="numeroCotiz" (keydown.enter)="$event.preventDefault(); cargarCotizacion()" />
+        </div>
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="loadingCotiz()" (click)="cargarCotizacion()">
+          {{ loadingCotiz() ? '…' : 'Buscar' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn--outline btn--sm"
+          [disabled]="loadingCotizPend() || !form.controls.clienteId.value"
+          (click)="listarCotizPendientes()"
+        >
+          {{ loadingCotizPend() ? '…' : 'Pendientes' }}
+        </button>
+      </div>
+      @if (guiasPendientes().length) {
+        <div class="factura-form__lote-head">
+          @if (pendientesModo() === 'guia') {
+            <p class="factura-form__hint">Guías pendientes de facturar. Marcá varias y preparalas para elegir el ítem según la información adicional.</p>
+            <label class="checkbox factura-form__desglose">
+              <input type="checkbox" [checked]="desglosarGuia()" (change)="desglosarGuia.set($any($event.target).checked)" />
+              <span class="checkbox__mark"></span>
+              Desglosar en detalles
+            </label>
+            <button type="button" class="btn btn--primary btn--sm" [disabled]="guiasSeleccionadas().size === 0" (click)="prepararLoteGuias()">
+              Preparar seleccionadas ({{ guiasSeleccionadas().size }})
+            </button>
+          } @else {
+            <p class="factura-form__hint">Guías pendientes de facturar. Solo se pueden marcar las que tienen cotización.</p>
+            <button type="button" class="btn btn--primary btn--sm" [disabled]="loadingCotiz() || guiasSeleccionadas().size === 0" (click)="prepararLoteCotizaciones()">
+              {{ loadingCotiz() ? 'Cargando…' : 'Preparar seleccionadas (' + guiasSeleccionadas().size + ')' }}
+            </button>
+          }
+        </div>
+        <table class="factura-form__table">
+          <thead>
+            <tr>
+              <th class="factura-form__check">
+                <input
+                  type="checkbox"
+                  [checked]="todasPendientesMarcadas()"
+                  [disabled]="guiasPendientesElegibles().length === 0"
+                  (change)="toggleTodasPendientes($any($event.target).checked)"
+                  aria-label="Seleccionar todas"
+                />
+              </th>
+              <th>Guía</th>
+              <th>Información adicional</th>
+              <th>Cotización</th>
+              <th>Detalle</th>
+              @if (pendientesModo() === 'guia') {
+                <th>cm²</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (g of guiasPendientes(); track g.id) {
+              <tr [class.factura-form__row-disabled]="!puedeElegirGuia(g)">
+                <td class="factura-form__check">
+                  <input
+                    type="checkbox"
+                    [checked]="guiaMarcada(g.id)"
+                    [disabled]="!puedeElegirGuia(g)"
+                    (change)="toggleGuiaPendiente(g, $any($event.target).checked)"
+                  />
+                </td>
+                <td>{{ g.numeroDocumento || g.secuencia }}</td>
+                <td>{{ g.informacion || '—' }}</td>
+                <td>
+                  @if (g.cotizacionSecuencias.length) {
+                    {{ g.cotizacionSecuencias.join(', ') }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>{{ g.detalle }}</td>
+                @if (pendientesModo() === 'guia') {
+                  <td>{{ g.totalCms ?? '—' }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @if (referencias().length) {
+        <table class="factura-form__table">
+          <thead><tr><th>Guía</th><th>Cliente</th><th>Detalle</th><th>cm²</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            @for (g of referencias(); track $index) {
+              <tr>
+                <td>{{ g['numero_documento'] }}</td>
+                <td>{{ nombreCliente(g) }}</td>
+                <td>{{ g['detalle'] }}</td>
+                <td>{{ g['totalcms'] }}</td>
+                <td>
+                  @if (esFacturado(g['facturado'])) {
+                    <span class="badge badge--facturado">Facturada</span>
+                  } @else {
+                    <span class="badge badge--pendiente">Pendiente</span>
+                  }
+                </td>
+                <td><button type="button" class="btn btn--sm btn--primary" (click)="verGuia(g)">Ver</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @if (guiaPreview(); as g) {
+        <div class="factura-form__preview">
+          <article class="factura-form__preview-card">
+            <h4>Guía {{ g['numero_documento'] }}</h4>
+            <dl>
+              <div><dt>Cliente</dt><dd>{{ nombreCliente(g) }}</dd></div>
+              <div><dt>Detalle</dt><dd>{{ g['detalle'] || '—' }}</dd></div>
+              <div><dt>Calibre</dt><dd>{{ nombreCalibre(g) }}</dd></div>
+              <div><dt>Plancha</dt><dd>{{ g['informacion'] || '—' }}</dd></div>
+              <div><dt>cm²</dt><dd>{{ g['totalcms'] || 0 }}</dd></div>
+              <div>
+                <dt>Estado</dt>
+                <dd>
+                  @if (esFacturado(g['facturado'])) {
+                    <span class="badge badge--facturado">Facturada</span>
+                  } @else {
+                    <span class="badge badge--pendiente">Pendiente</span>
+                  }
+                </dd>
+              </div>
+            </dl>
+            @if (productosGuia(g).length) {
+              <table class="factura-form__table">
+                <thead><tr><th>Producto</th><th>Cant.</th><th>Medida</th></tr></thead>
+                <tbody>
+                  @for (p of productosGuia(g); track $index) {
+                    <tr>
+                      <td>{{ p.nombre }}</td>
+                      <td>{{ p.cantidad }}</td>
+                      <td>{{ p.medida }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            }
+            @if (esFacturado(g['facturado'])) {
+              <p class="factura-form__alerta factura-form__alerta--warn">Ya está facturada. No se puede volver a cargar.</p>
+            } @else {
+              <div class="factura-form__guia-actions">
+                <label class="checkbox factura-form__desglose">
+                  <input type="checkbox" [checked]="desglosarGuia()" (change)="desglosarGuia.set($any($event.target).checked)" />
+                  <span class="checkbox__mark"></span>
+                  Desglosar en detalles
+                </label>
+                <span class="factura-form__hint">
+                  @if (desglosarGuia()) {
+                    Cada línea de la guía pasa a la factura ({{ lineasDeGuia(g, true).length }}), sin agrupar por producto.
+                  } @else {
+                    Se agrupa por producto y se suman los cm² ({{ lineasDeGuia(g, false).length }} líneas).
+                  }
+                </span>
+                <button type="button" class="btn btn--primary btn--sm" (click)="aplicarGuia(g)">Usar en la factura</button>
+              </div>
+            }
+          </article>
+        </div>
+      }
+
+      <div id="factura-preparados" class="factura-form__preparados">
+      @if (guiaLote().length) {
+        <p class="factura-form__hint">
+          Elegí el ítem de venta de cada producto. La cantidad es la suma de cm² de ese producto en la guía.
+        </p>
+        <table class="factura-form__table" [formGroup]="formGuia">
+          <thead>
+            <tr>
+              <th>Guía</th>
+              <th>Información adicional</th>
+              <th>Producto guía</th>
+              <th>Item de venta</th>
+              <th>Cant.</th>
+              <th>Precio</th>
+            </tr>
+          </thead>
+          <tbody formArrayName="detalles">
+            @for (linea of guiaDetalles.controls; track linea; let i = $index) {
+              <tr [formGroupName]="i">
+                <td>{{ linea.get('guiaNumero')?.value || '—' }}</td>
+                <td>{{ linea.get('guiaInfo')?.value || '—' }}</td>
+                <td>{{ linea.get('productoGuia')?.value || linea.get('detalle')?.value || '—' }}</td>
+                <td class="factura-form__item-buscador">
+                  <div class="factura-form__item-con-accion">
+                    <app-search-select
+                      formControlName="productoId"
+                      [options]="productoOptions()"
+                      placeholder="Seleccionar ítem"
+                      searchPlaceholder="Buscar ítem…"
+                      emptyMessage="Sin ítems"
+                    />
+                    @if (i === 0 && guiaDetalles.length > 1) {
+                      <button
+                        type="button"
+                        class="btn btn--outline btn--sm"
+                        [disabled]="!linea.get('productoId')?.value"
+                        (click)="aplicarItemPrimeraATodas('guia')"
+                      >
+                        Usar en todas
+                      </button>
+                    }
+                  </div>
+                </td>
+                <td>{{ linea.get('cantidad')?.value }}</td>
+                <td>{{ linea.get('precio')?.value | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <button type="button" class="btn btn--primary btn--sm" (click)="aplicarGuiasPreparadas()">
+          Agregar {{ guiaDetalles.length }} líneas a la factura
+        </button>
+      }
+
+      @if (cotizLote().length > 1) {
+        <p class="factura-form__hint">Se van a cargar {{ cotizLote().length }} cotizaciones. Elige el ítem de venta en cada línea; no tienen que ser el mismo.</p>
+      }
+      @if (cotizacion(); as c) {
+        <div class="factura-form__preview" [formGroup]="formCotiz">
+          <article class="factura-form__preview-card">
+            <h4>Cotización {{ c['secuencia'] }}</h4>
+            <dl>
+              <div><dt>Cliente</dt><dd>{{ nombreCliente(c) }}</dd></div>
+              <div><dt>Detalle</dt><dd>{{ c['detalle'] || '—' }}</dd></div>
+              <div><dt>Calibre</dt><dd>{{ c['calibre'] || '—' }}</dd></div>
+              <div><dt>Plancha</dt><dd>{{ c['placha'] || c['plancha'] || '—' }}</dd></div>
+              <div>
+                <dt>Estado</dt>
+                <dd>
+                  @if (esFacturado(c['facturado'])) {
+                    <span class="badge badge--facturado">Facturada</span>
+                  } @else {
+                    <span class="badge badge--pendiente">Pendiente</span>
+                  }
+                </dd>
+              </div>
+            </dl>
+          </article>
+          @if (notaCotizacion(c); as nota) {
+            <article class="factura-form__preview-card">
+              <h4>Guía de remisión</h4>
+              <dl>
+                <div><dt>Guía</dt><dd>{{ nota['numero_documento'] }}</dd></div>
+                <div><dt>Calibre</dt><dd>{{ nombreCalibre(nota) }}</dd></div>
+                <div><dt>Información adicional</dt><dd>{{ nota['informacion'] || '—' }}</dd></div>
+                <div>
+                  <dt>Estado</dt>
+                  <dd>
+                    @if (esFacturado(nota['facturado'])) {
+                      <span class="badge badge--facturado">Facturada</span>
+                    } @else {
+                      <span class="badge badge--pendiente">Pendiente</span>
+                    }
+                  </dd>
+                </div>
+              </dl>
+            </article>
+          }
+        </div>
+        <table class="factura-form__table" [formGroup]="formCotiz">
+          <thead>
+            <tr>
+              <th>Guía</th>
+              <th>Información adicional</th>
+              <th>Item de venta</th>
+              <th>Cant.</th>
+              <th>Precio</th>
+            </tr>
+          </thead>
+          <tbody formArrayName="detalles">
+            @for (linea of cotizDetalles.controls; track linea; let i = $index) {
+              <tr [formGroupName]="i">
+                <td>{{ linea.get('guiaNumero')?.value || '—' }}</td>
+                <td>{{ linea.get('guiaInfo')?.value || '—' }}</td>
+                <td class="factura-form__item-buscador">
+                  <div class="factura-form__item-con-accion">
+                    <app-search-select
+                      formControlName="productoId"
+                      [options]="productoOptions()"
+                      placeholder="Seleccionar ítem"
+                      searchPlaceholder="Buscar ítem…"
+                      emptyMessage="Sin ítems"
+                    />
+                    @if (i === 0 && cotizDetalles.length > 1) {
+                      <button
+                        type="button"
+                        class="btn btn--outline btn--sm"
+                        [disabled]="!linea.get('productoId')?.value"
+                        (click)="aplicarItemPrimeraATodas('cotiz')"
+                      >
+                        Usar en todas
+                      </button>
+                    }
+                  </div>
+                </td>
+                <td>{{ linea.get('cantidad')?.value }}</td>
+                <td>{{ linea.get('precio')?.value | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (esFacturado(c['facturado'])) {
+          <p class="factura-form__alerta factura-form__alerta--warn">Ya está facturada. No se puede volver a cargar.</p>
+        } @else {
+          <button type="button" class="btn btn--primary btn--sm" (click)="aplicarCotizacion()">
+            {{ cotizLote().length > 1 ? 'Agregar ' + cotizLote().length + ' cotizaciones a la factura' : 'Agregar a la factura' }}
+          </button>
+        }
+      } @else if (cotizLote().length > 1) {
+        <table class="factura-form__table" [formGroup]="formCotiz">
+          <thead>
+            <tr>
+              <th>Cotización</th>
+              <th>Guía</th>
+              <th>Información adicional</th>
+              <th>Item de venta</th>
+              <th>Cant.</th>
+              <th>Precio</th>
+            </tr>
+          </thead>
+          <tbody formArrayName="detalles">
+            @for (linea of cotizDetalles.controls; track linea; let i = $index) {
+              <tr [formGroupName]="i">
+                <td>{{ padSecuencia(linea.get('secuencia')?.value) }}</td>
+                <td>{{ linea.get('guiaNumero')?.value || '—' }}</td>
+                <td>{{ linea.get('guiaInfo')?.value || '—' }}</td>
+                <td class="factura-form__item-buscador">
+                  <div class="factura-form__item-con-accion">
+                    <app-search-select
+                      formControlName="productoId"
+                      [options]="productoOptions()"
+                      placeholder="Seleccionar ítem"
+                      searchPlaceholder="Buscar ítem…"
+                      emptyMessage="Sin ítems"
+                    />
+                    @if (i === 0 && cotizDetalles.length > 1) {
+                      <button
+                        type="button"
+                        class="btn btn--outline btn--sm"
+                        [disabled]="!linea.get('productoId')?.value"
+                        (click)="aplicarItemPrimeraATodas('cotiz')"
+                      >
+                        Usar en todas
+                      </button>
+                    }
+                  </div>
+                </td>
+                <td>{{ linea.get('cantidad')?.value }}</td>
+                <td>{{ linea.get('precio')?.value | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <button type="button" class="btn btn--primary btn--sm" (click)="aplicarCotizacion()">
+          Agregar {{ cotizLote().length }} cotizaciones a la factura
+        </button>
+      }
+      </div>
+    </section>
+
+    <section class="panel factura-form__card">
+      <div class="factura-form__section-head">
+        <h3>Líneas</h3>
+        <button type="button" class="btn btn--outline btn--sm" (click)="agregarLinea()">+ Línea</button>
+      </div>
+      <div class="factura-form__lines-wrap">
+        <table class="factura-form__lines">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Cód.</th>
+              <th>Cant.</th>
+              <th>Precio</th>
+              <th>% Desc.</th>
+              <th>% IVA</th>
+              <th>Subtotal</th>
+              <th>IVA</th>
+              <th>Total</th>
+              <th>Descripción</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (linea of detalles.controls; track linea) {
+              <tr [formGroup]="asLinea(linea)">
+                <td class="factura-form__col-item factura-form__item-buscador">
+                  <app-search-select
+                    formControlName="productoId"
+                    [options]="productoOptions()"
+                    placeholder="Seleccionar ítem"
+                    searchPlaceholder="Buscar ítem…"
+                    emptyMessage="Sin ítems"
+                  />
+                </td>
+                <td class="factura-form__col-cod"><input formControlName="codigoAuxiliar" /></td>
+                <td class="factura-form__col-num"><input type="number" min="0" step="0.01" formControlName="cantidad" /></td>
+                <td class="factura-form__col-num"><input type="number" min="0" step="0.0001" formControlName="precio" /></td>
+                <td class="factura-form__col-pct"><input type="number" min="0" step="0.01" formControlName="pctDescuento" /></td>
+                <td class="factura-form__col-pct"><input type="number" min="0" formControlName="pctIva" /></td>
+                <td class="factura-form__col-num"><input formControlName="subtotal" readonly /></td>
+                <td class="factura-form__col-num"><input formControlName="iva" readonly /></td>
+                <td class="factura-form__col-num"><input formControlName="total" readonly /></td>
+                <td class="factura-form__col-desc"><input formControlName="descripcion" /></td>
+                <td><button type="button" class="btn btn--outline btn--sm" (click)="quitarLinea(linea)">×</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="factura-form__totales">
+        <dl>
+          <div>
+            <dt>Descuento</dt>
+            <dd>{{ totales().descuento | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>Subtotal IVA</dt>
+            <dd>{{ totales().subtotalIva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>Subtotal IVA 0%</dt>
+            <dd>{{ totales().subtotalIva0 | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>Subtotal</dt>
+            <dd>{{ totales().subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>IVA {{ ivaPct }}%</dt>
+            <dd>{{ totales().iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div class="factura-form__totales-total">
+            <dt>Total</dt>
+            <dd>{{ totales().total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <div class="factura-form__footer">
+      <a routerLink="/dashboard/ventas/facturas" class="btn btn--outline">Cancelar</a>
+      <button type="submit" class="btn btn--primary" [disabled]="saving()">
+        {{ saving() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+</div>

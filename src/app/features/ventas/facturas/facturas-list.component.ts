@@ -2,6 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { Cliente } from '../../../core/models/cliente.model';
 import {
   FacturaEstadisticas,
@@ -21,13 +22,14 @@ const FILTERS_KEY = 'inv.ventas.facturas.filters.v1';
 
 @Component({
   selector: 'app-facturas-list',
-  imports: [ReactiveFormsModule, PaginationComponent, SearchSelectComponent, CurrencyPipe],
+  imports: [ReactiveFormsModule, RouterLink, PaginationComponent, SearchSelectComponent, CurrencyPipe],
   templateUrl: './facturas-list.component.html',
   styleUrl: './facturas-list.component.scss',
 })
 export class FacturasListComponent implements OnInit {
   private readonly api = inject(FacturaService);
   private readonly clienteService = inject(ClienteService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly pageSize = PAGE_SIZE;
@@ -94,6 +96,10 @@ export class FacturasListComponent implements OnInit {
 
   protected onPageChange(page: number): void {
     this.cargar(page);
+  }
+
+  protected abrir(item: FacturaListItem): void {
+    void this.router.navigate(['/dashboard/ventas/facturas', item.id]);
   }
 
   protected formatFecha(value: string): string {

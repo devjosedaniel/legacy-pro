@@ -1,0 +1,164 @@
+<div class="factura-detail">
+  <header class="factura-detail__header">
+    <a routerLink="/dashboard/ventas/facturas" class="factura-detail__back">← Volver</a>
+    <div>
+      <h2>
+        Factura
+        @if (factura(); as f) {
+          {{ f.numeroDocumento ? 'N° ' + f.numeroDocumento : '(Pendiente)' }}
+        }
+      </h2>
+      @if (factura(); as f) {
+        <p>
+          <span [class]="badgeClass(f.estado)">{{ etiquetaEstadoFactura(f.estado) }}</span>
+          {{ f.clienteNombre }}
+        </p>
+      }
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel factura-detail__card"><p>Cargando factura...</p></div>
+  } @else if (factura(); as f) {
+    <div class="factura-detail__actions">
+      @if (f.activa && f.estado === 'pendiente') {
+        <button type="button" class="btn btn--primary btn--sm" [disabled]="generating()" (click)="generar()">
+          {{ generating() ? 'Generando…' : 'Generar' }}
+        </button>
+      }
+      @if (f.activa && f.numeroDocumento) {
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="sending()" (click)="enviar()">
+          {{ sending() ? 'Enviando…' : 'Enviar' }}
+        </button>
+      }
+      @if (f.urlRide) {
+        <button type="button" class="btn btn--outline btn--sm" (click)="abrirRide()">RIDE</button>
+      }
+      @if (f.activa) {
+        @if (!confirmingAnula()) {
+          <button type="button" class="btn btn--outline btn--sm factura-detail__danger" (click)="confirmingAnula.set(true)">
+            Anular
+          </button>
+        } @else {
+          <button type="button" class="btn btn--outline btn--sm" (click)="confirmingAnula.set(false)">Cancelar</button>
+          <button type="button" class="btn btn--primary btn--sm factura-detail__danger" (click)="anular()">Confirmar anulación</button>
+        }
+      }
+    </div>
+
+    @if (!f.activa) {
+      <div class="alert alert--error">Factura anulada</div>
+    }
+
+    <section class="panel factura-detail__card">
+      <div class="factura-detail__meta">
+        <div><span>Fecha</span><strong>{{ f.fecha }}</strong></div>
+        <div><span>Cliente</span><strong>{{ f.clienteNombre || '—' }}</strong></div>
+        <div><span>Crédito</span><strong>{{ f.credito }} días</strong></div>
+        <div><span>Correo</span><strong>{{ f.email || '—' }}</strong></div>
+        <div><span>Total</span><strong>{{ f.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
+      </div>
+    </section>
+
+    @if (rideUrl()) {
+      <section class="panel factura-detail__card">
+        <h3>Vista previa RIDE</h3>
+        <iframe class="factura-detail__ride" [src]="rideUrl()" title="RIDE de la factura"></iframe>
+      </section>
+    }
+
+    <section class="panel factura-detail__card">
+      <h3>Líneas</h3>
+      <div class="factura-detail__table-wrap">
+        <table class="factura-detail__table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Item</th>
+              <th>Cód.</th>
+              <th>Cant.</th>
+              <th>Precio</th>
+              <th>% Desc.</th>
+              <th>Subtotal</th>
+              <th>IVA</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (d of f.detalles; track d.id; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td>
+                  {{ d.productoNombre || '—' }}
+                  @if (d.descripcion) {
+                    <small>{{ d.descripcion }}</small>
+                  }
+                </td>
+                <td>{{ d.codigoAuxiliar || '—' }}</td>
+                <td>{{ d.cantidad }}</td>
+                <td>{{ d.precio | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td>{{ d.pctDescuento ? d.pctDescuento + ' %' : '—' }}</td>
+                <td>{{ d.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td>{{ d.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                <td>{{ d.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="factura-detail__grid">
+      <section class="panel factura-detail__card">
+        <h3>Retención</h3>
+        @if (f.retencion) {
+          <p>Número: {{ f.retencion.concepto }}</p>
+          <p>Valor: {{ f.retencion.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
+        } @else if (f.activa && f.cuentaId) {
+          <div class="field">
+            <label for="retNumero">Número</label>
+            <input id="retNumero" [(ngModel)]="retNumero" />
+          </div>
+          <div class="field">
+            <label for="retValor">Valor</label>
+            <input id="retValor" type="number" min="0" step="0.01" [(ngModel)]="retValor" />
+          </div>
+          <button type="button" class="btn btn--primary btn--sm" [disabled]="savingRet()" (click)="registrarRetencion()">
+            {{ savingRet() ? 'Guardando…' : 'Registrar' }}
+          </button>
+        } @else {
+          <p>Sin retención.</p>
+        }
+      </section>
+
+      <section class="panel factura-detail__card">
+        <h3>Adicionales</h3>
+        @if (!f.adicionales.length) {
+          <p>Ninguno.</p>
+        } @else {
+          <ul>
+            @for (a of f.adicionales; track a.id) {
+              <li>{{ a.nombre }}: {{ a.valor }}</li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="panel factura-detail__card factura-detail__totales">
+        <p>Descuento: {{ f.descuento | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
+        <p>Subtotal IVA: {{ f.subtotalIva | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
+        <p>Subtotal IVA 0%: {{ f.subtotalIva0 | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
+        <p>Subtotal: {{ f.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
+        <p>IVA {{ f.pctIva }}%: {{ f.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
+        <p><strong>Total: {{ f.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></p>
+      </section>
+    </div>
+  }
+</div>

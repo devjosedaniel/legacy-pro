@@ -5,8 +5,11 @@ import { environment } from '../../../environments/environment';
 import {
   ApiFacturaEstadisticas,
   ApiFacturaList,
+  Factura,
+  FacturaCreatePayload,
   FacturaEstadisticas,
   FacturaListItem,
+  mapFactura,
   mapFacturaEstadisticas,
   mapFacturaListItem,
 } from '../models/factura.model';
@@ -71,6 +74,99 @@ export class FacturaService {
 
   downloadAnalisis(): Observable<Blob> {
     return this.fetchBlob(`${this.baseUrl}/reporte/analisis`, new HttpParams());
+  }
+
+  getById(id: number): Observable<Factura> {
+    return this.http.get<{ factura: Record<string, unknown> }>(`${this.baseUrl}/${id}`).pipe(
+      map((res) => mapFactura(res.factura ?? {})),
+      catchError((err) => throwError(() => new Error(extractApiError(err)))),
+    );
+  }
+
+  create(payload: FacturaCreatePayload): Observable<{ mensaje: string; factura: Factura }> {
+    return this.http
+      .post<{ mensaje?: string; factura?: Record<string, unknown> }>(this.baseUrl, payload)
+      .pipe(
+        map((res) => ({
+          mensaje: res.mensaje || 'Factura creada correctamente',
+          factura: mapFactura(res.factura ?? {}),
+        })),
+        catchError((err) => throwError(() => new Error(extractApiError(err)))),
+      );
+  }
+
+  generar(id: number): Observable<{ mensaje: string; factura: Factura }> {
+    return this.http.get<{ mensaje?: string; factura?: Record<string, unknown> }>(`${this.baseUrl}/${id}/generar`).pipe(
+      map((res) => ({
+        mensaje: res.mensaje || 'Factura generada correctamente.',
+        factura: mapFactura(res.factura ?? {}),
+      })),
+      catchError((err) => throwError(() => new Error(extractApiError(err)))),
+    );
+  }
+
+  enviar(id: number): Observable<string> {
+    return this.http.get<{ mensaje?: string }>(`${this.baseUrl}/${id}/enviar`).pipe(
+      map((res) => res.mensaje || 'Factura enviada correctamente.'),
+      catchError((err) => throwError(() => new Error(extractApiError(err)))),
+    );
+  }
+
+  anular(id: number): Observable<string> {
+    return this.http.delete<{ mensaje?: string }>(`${this.baseUrl}/${id}`).pipe(
+      map((res) => res.mensaje || 'Factura anulada correctamente.'),
+      catchError((err) => throwError(() => new Error(extractApiError(err)))),
+    );
+  }
+
+  registrarRetencion(id: number, numero: string, valor: number): Observable<string> {
+    return this.http.post<{ mensaje?: string }>(`${this.baseUrl}/${id}/retencion`, { numero, valor }).pipe(
+      map((res) => res.mensaje || 'Retención registrada correctamente'),
+      catchError((err) => throwError(() => new Error(extractApiError(err)))),
+    );
+  }
+
+  porSecuencia(numero: string): Observable<Factura> {
+    return this.http.get<{ factura: Record<string, unknown> }>(`${this.baseUrl}/${numero}/secuencia`).pipe(
+      map((res) => mapFactura(res.factura ?? {})),
+      catchError((err) => throwError(() => new Error(extractApiError(err)))),
+    );
+  }
+
+  cotizacion(secuencia: string): Observable<Record<string, unknown>> {
+    return this.http
+      .get<{ cotizacion: Record<string, unknown> }>(`${this.baseUrl}/cotizacion/${encodeURIComponent(secuencia)}`)
+      .pipe(
+        map((res) => res.cotizacion),
+        catchError((err) => throwError(() => new Error(extractApiError(err)))),
+      );
+  }
+
+  cotizacionesLote(ids: number[]): Observable<Array<Record<string, unknown>>> {
+    return this.http
+      .post<{ cotizaciones?: Array<Record<string, unknown>> }>(`${this.baseUrl}/cotizaciones/lote`, { ids })
+      .pipe(
+        map((res) => res.cotizaciones ?? []),
+        catchError((err) => throwError(() => new Error(extractApiError(err)))),
+      );
+  }
+
+  guia(secuencia: string): Observable<Record<string, unknown>> {
+    return this.http
+      .get<{ guia: Record<string, unknown> }>(`${this.baseUrl}/guia/${encodeURIComponent(secuencia)}`)
+      .pipe(
+        map((res) => res.guia),
+        catchError((err) => throwError(() => new Error(extractApiError(err)))),
+      );
+  }
+
+  referencia(texto: string): Observable<Array<Record<string, unknown>>> {
+    return this.http
+      .get<{ guias: Array<Record<string, unknown>> }>(`${this.baseUrl}/referencia/${encodeURIComponent(texto)}`)
+      .pipe(
+        map((res) => res.guias ?? []),
+        catchError((err) => throwError(() => new Error(extractApiError(err)))),
+      );
   }
 
   private reportParams(params: {
