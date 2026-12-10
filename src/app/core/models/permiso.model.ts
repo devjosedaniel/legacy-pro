@@ -97,6 +97,28 @@ export const PERMISO_MODULOS: PermisoModulo[] = [
     paginas: [
       { id: 300, slug: 'cotizaciones', nombre: 'Cotizaciones', route: '/dashboard/ventas/cotizaciones', available: true },
       { id: 301, slug: 'clientes', nombre: 'Clientes', route: '/dashboard/ventas/clientes', available: true },
+      { id: 302, slug: 'facturas', nombre: 'Facturas', route: '/dashboard/ventas/facturas', available: true },
+      {
+        id: 307,
+        slug: 'guias-pendientes-facturar',
+        nombre: 'Guías pendientes por facturar',
+        route: '/dashboard/ventas/guias-pendientes-facturar',
+        available: true,
+      },
+      {
+        id: 308,
+        slug: 'control-facturas',
+        nombre: 'Control facturas',
+        route: '/dashboard/ventas/control-facturas',
+        available: true,
+      },
+      {
+        id: 320,
+        slug: 'cxc',
+        nombre: 'Cuentas por cobrar',
+        route: '/dashboard/ventas/cxc',
+        available: true,
+      },
       {
         id: 351,
         slug: 'abonos',

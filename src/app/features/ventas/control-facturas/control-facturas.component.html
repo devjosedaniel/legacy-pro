@@ -1,0 +1,210 @@
+<div class="ventas-page">
+  <header class="ventas-page__header">
+    <div>
+      <h2>Control facturas</h2>
+      <p>Marca guías y cotizaciones como facturadas. El cliente es obligatorio para buscar.</p>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success" role="status">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section class="ventas-page__filters panel">
+    <div class="field field--inline ventas-page__filter">
+      <label>Cliente *</label>
+      <app-search-select
+        [formControl]="clienteControl"
+        [options]="clienteOptions()"
+        placeholder="Seleccionar cliente"
+        emptyMessage="Sin clientes con ese criterio"
+      />
+    </div>
+    <div class="field field--inline ventas-page__filter--sm">
+      <label for="cf-desde">Desde</label>
+      <input id="cf-desde" type="date" [value]="desde()" (change)="onDesde($any($event.target).value)" />
+    </div>
+    <div class="field field--inline ventas-page__filter--sm">
+      <label for="cf-hasta">Hasta</label>
+      <input id="cf-hasta" type="date" [value]="hasta()" (change)="onHasta($any($event.target).value)" />
+    </div>
+    <div class="field field--inline ventas-page__filter--sm">
+      <label for="cf-ciudad">Ciudad</label>
+      <select id="cf-ciudad" [value]="ciudad()" (change)="onCiudad($any($event.target).value)">
+        <option value="">Todas</option>
+        @for (ciudadOpt of ciudadOptions; track ciudadOpt) {
+          <option [value]="ciudadOpt">{{ ciudadOpt }}</option>
+        }
+      </select>
+    </div>
+    <div class="field field--inline ventas-page__search">
+      <label for="cf-buscar">Búsqueda</label>
+      <input
+        id="cf-buscar"
+        type="search"
+        placeholder="Número, detalle u orden"
+        [value]="busqueda()"
+        (input)="onBusqueda($any($event.target).value)"
+        (keyup.enter)="buscar()"
+      />
+    </div>
+    <button type="button" class="btn btn--primary" [disabled]="loading()" (click)="buscar()">
+      @if (loading()) {
+        Buscando…
+      } @else {
+        Buscar
+      }
+    </button>
+    <button type="button" class="btn btn--outline" (click)="reset()">Limpiar</button>
+  </section>
+
+  @if (confirmOpen()) {
+    <section class="panel ventas-page__empty control-facturas__confirm">
+      <h3>Marcar como facturadas</h3>
+      <p>
+        {{ seleccionadas().guias.length }} guía(s)
+        @if (seleccionadas().cotizaciones.length) {
+          y {{ seleccionadas().cotizaciones.length }} cotización(es)
+        }
+        se marcarán como facturadas.
+      </p>
+      @if (seleccionadas().guias.length) {
+        <ul>
+          @for (guia of seleccionadas().guias; track guia.id) {
+            <li>{{ guia.numeroDocumento || guia.secuencia }} — {{ guia.detalle }}</li>
+          }
+        </ul>
+      }
+      @if (seleccionadas().cotizaciones.length) {
+        <ul>
+          @for (cotiz of seleccionadas().cotizaciones; track cotiz.id) {
+            <li>Cotización {{ cotiz.secuencia }} @if (cotiz.detalle) { — {{ cotiz.detalle }} }</li>
+          }
+        </ul>
+      }
+      <div class="control-facturas__confirm-actions">
+        <button type="button" class="btn btn--outline" (click)="cancelarConfirmacion()">Cancelar</button>
+        <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="confirmar()">
+          @if (saving()) {
+            Registrando…
+          } @else {
+            Confirmar
+          }
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (loading()) {
+    <div class="ventas-page__empty panel"><p>Buscando guías...</p></div>
+  } @else if (!searched()) {
+    <div class="ventas-page__empty panel">
+      <h3>Elija un cliente y busque</h3>
+      <p>Aparecerán las guías pendientes de facturar para marcarlas.</p>
+    </div>
+  } @else if (items().length === 0) {
+    <div class="ventas-page__empty panel">
+      <h3>Sin resultados</h3>
+      <p>No hay guías pendientes con esos filtros.</p>
+    </div>
+  } @else {
+    <div class="ventas-page__header-actions control-facturas__toolbar">
+      <p>{{ items().length }} guía(s). Seleccionadas: {{ totalSeleccion() }}</p>
+      <button
+        type="button"
+        class="btn btn--primary"
+        [disabled]="totalSeleccion() === 0"
+        (click)="pedirConfirmacion()"
+      >
+        Registrar
+      </button>
+    </div>
+    <div class="ventas-page__table-wrap panel">
+      <table class="ventas-page__table">
+        <thead>
+          <tr>
+            <th>
+              <label class="checkbox">
+                <input
+                  type="checkbox"
+                  [checked]="todosMarcados()"
+                  (change)="toggleTodos($any($event.target).checked)"
+                />
+                <span class="checkbox__mark"></span>
+              </label>
+            </th>
+            <th>Fecha</th>
+            <th>Guía</th>
+            <th>Cotización</th>
+            <th>Orden</th>
+            <th>Cliente</th>
+            <th>Detalle</th>
+            <th>Cms</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr [class.control-facturas__row--on]="guiaSeleccionada(item.id)">
+              <td data-label="">
+                {{ $index + 1 }}
+              </td>
+              <td data-label="Fecha">{{ formatFecha(item.fecha) }}</td>
+              <td data-label="Guía">
+                @if (puedeVerGuia()) {
+                  <a class="ventas-page__link" [routerLink]="['/dashboard/produccion/guias-remision', item.id]">
+                    {{ item.numeroDocumento || item.secuencia }}
+                  </a>
+                } @else {
+                  <strong>{{ item.numeroDocumento || item.secuencia }}</strong>
+                }
+              </td>
+              <td data-label="Cotización">
+                @if (item.cotizaciones.length === 0) {
+                  —
+                } @else if (item.cotizaciones.length === 1) {
+                  {{ item.cotizaciones[0].secuencia }}
+                } @else {
+                  <div class="control-facturas__cotiz">
+                    @for (cotiz of item.cotizaciones; track cotiz.id || cotiz.secuencia) {
+                      <label class="checkbox">
+                        <input
+                          type="checkbox"
+                          [checked]="cotizSeleccionada(cotiz.id)"
+                          (change)="toggleCotiz(cotiz, $any($event.target).checked)"
+                        />
+                        <span class="checkbox__mark"></span>
+                        {{ cotiz.secuencia }}
+                      </label>
+                    }
+                  </div>
+                }
+              </td>
+              <td data-label="Orden">{{ item.ordenProduccionSecuencia || '—' }}</td>
+              <td data-label="Cliente">{{ item.clienteNombre }}</td>
+              <td data-label="Detalle">{{ item.detalle || '—' }}</td>
+              <td data-label="Cms">{{ item.totalCms ?? '—' }}</td>
+              <td data-label="Facturar">
+                @if (item.facturado) {
+                  <span class="badge badge--facturado">Facturado</span>
+                } @else {
+                  <label class="checkbox">
+                    <input
+                      type="checkbox"
+                      [checked]="guiaSeleccionada(item.id)"
+                      (change)="toggleGuia(item, $any($event.target).checked)"
+                    />
+                    <span class="checkbox__mark"></span>
+                  </label>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
