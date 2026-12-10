@@ -11,6 +11,7 @@ const SESSION_KEY = 'inventario_session';
 const TOKEN_KEY = 'inventario_token';
 const TOKEN_EXP_KEY = 'inventario_token_exp';
 const SESSION_EXPIRED_KEY = 'inventario_session_expired';
+const RETURN_URL_KEY = 'inventario_return_url';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -55,18 +56,31 @@ export class AuthService {
 
   logout(): void {
     this.clearSession();
+    sessionStorage.removeItem(RETURN_URL_KEY);
     this.router.navigate(['/login']);
   }
 
   handleSessionExpired(): void {
     if (this.sessionExpiredHandled) return;
     this.sessionExpiredHandled = true;
+    this.rememberReturnUrl(this.router.url);
     this.clearSession();
     sessionStorage.setItem(SESSION_EXPIRED_KEY, '1');
 
     if (this.router.url !== '/login') {
       this.router.navigate(['/login']);
     }
+  }
+
+  rememberReturnUrl(url: string | null | undefined): void {
+    if (!this.isReturnableUrl(url)) return;
+    sessionStorage.setItem(RETURN_URL_KEY, url);
+  }
+
+  consumeReturnUrl(): string | null {
+    const url = sessionStorage.getItem(RETURN_URL_KEY);
+    sessionStorage.removeItem(RETURN_URL_KEY);
+    return this.isReturnableUrl(url) ? url : null;
   }
 
   consumeSessionExpiredMessage(): string | null {
@@ -147,6 +161,11 @@ export class AuthService {
         this.handleSessionExpired();
       }
     }, 60_000);
+  }
+
+  private isReturnableUrl(url: string | null | undefined): url is string {
+    if (!url || !url.startsWith('/') || url.startsWith('//') || url.startsWith('/login')) return false;
+    return url !== '/';
   }
 
   private stopSessionWatch(): void {

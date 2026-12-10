@@ -3,7 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { PermisoService } from '../services/permiso.service';
 
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
@@ -11,6 +11,7 @@ export const authGuard: CanActivateFn = () => {
     return true;
   }
 
+  auth.rememberReturnUrl(state.url);
   if (auth.getToken()) {
     auth.handleSessionExpired();
   }
@@ -41,12 +42,13 @@ export const adminGuard: CanActivateFn = () => {
 };
 
 export function permisoGuard(slug: string): CanActivateFn {
-  return () => {
+  return (_route, state) => {
     const auth = inject(AuthService);
     const permisos = inject(PermisoService);
     const router = inject(Router);
 
     if (!auth.isAuthenticated()) {
+      auth.rememberReturnUrl(state.url);
       return router.createUrlTree(['/login']);
     }
 
