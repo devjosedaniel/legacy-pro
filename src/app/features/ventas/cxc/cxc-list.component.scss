@@ -1,0 +1,14 @@
+@use '../ventas-page';
+
+.cxc-row--vencida td {
+  background: #fff7ed;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.35rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}

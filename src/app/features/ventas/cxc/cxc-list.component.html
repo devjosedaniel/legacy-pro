@@ -1,0 +1,123 @@
+<div class="ventas-page">
+  <header class="ventas-page__header">
+    <div>
+      <h2>Cuentas por cobrar</h2>
+      <p>{{ total() }} cuentas según los filtros.</p>
+    </div>
+    <div class="ventas-page__header-actions">
+      <button type="button" class="btn btn--outline" [disabled]="downloading() !== null" (click)="descargar('pdf')">
+        @if (downloading() === 'pdf') {
+          PDF…
+        } @else {
+          PDF
+        }
+      </button>
+      <button type="button" class="btn btn--outline" [disabled]="downloading() !== null" (click)="descargar('excel')">
+        @if (downloading() === 'excel') {
+          Excel…
+        } @else {
+          Excel
+        }
+      </button>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <div class="ventas-page__stats">
+    <div class="ventas-page__stat">
+      <span>Total cuentas</span>
+      <strong>{{ total() }}</strong>
+    </div>
+    <div class="ventas-page__stat">
+      <span>Saldo pendiente</span>
+      <strong>{{ saldos() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+    </div>
+    <div class="ventas-page__stat">
+      <span>Saldo vencido</span>
+      <strong>{{ vencido() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+    </div>
+  </div>
+
+  <section class="ventas-page__filters panel">
+    <div class="field field--inline ventas-page__filter">
+      <label>Cliente</label>
+      <app-search-select
+        [formControl]="clienteFilterControl"
+        [options]="clienteOptions()"
+        placeholder="Todos los clientes"
+        emptyMessage="Sin clientes con ese criterio"
+      />
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="cxc-estado">Estado</label>
+      <select id="cxc-estado" [value]="estadoFilter()" (change)="onEstado($any($event.target).value)">
+        @for (estado of estados; track estado.id) {
+          <option [value]="estado.id">{{ estado.nombre }}</option>
+        }
+      </select>
+    </div>
+    <button type="button" class="btn btn--outline" (click)="buscar()">Buscar</button>
+    <button type="button" class="btn btn--outline" (click)="reset()">Limpiar</button>
+  </section>
+
+  @if (loading()) {
+    <div class="ventas-page__empty panel"><p>Cargando cuentas por cobrar...</p></div>
+  } @else if (items().length === 0) {
+    <div class="ventas-page__empty panel">
+      <h3>No hay cuentas</h3>
+      <p>Cambia el cliente o el estado.</p>
+    </div>
+  } @else {
+    <div class="ventas-page__table-wrap panel">
+      <table class="ventas-page__table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Número</th>
+            <th>Cliente</th>
+            <th>Crédito</th>
+            <th>Valor</th>
+            <th>Concepto</th>
+            <th>Información</th>
+            <th>Vence</th>
+            <th>Saldo</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr [class.cxc-row--vencida]="item.vencida">
+              <td data-label="Fecha">{{ formatFecha(item.fecha) }}</td>
+              <td data-label="Número"><strong>{{ padCxc(item.numero) }}</strong></td>
+              <td data-label="Cliente">{{ item.clienteNombre || '—' }}</td>
+              <td data-label="Crédito">{{ item.diasCredito ?? '—' }}</td>
+              <td data-label="Valor">{{ item.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td data-label="Concepto">{{ item.concepto || '—' }}</td>
+              <td data-label="Información">{{ item.informacion || '—' }}</td>
+              <td data-label="Vence">
+                {{ formatFecha(item.vence) }}
+                @if (item.vencida) {
+                  <span class="badge badge--anulado">Vencida</span>
+                }
+              </td>
+              <td data-label="Saldo">{{ item.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td class="ventas-page__actions" data-label="">
+                <a [routerLink]="['/dashboard/ventas/cxc', item.id]" class="btn btn--outline btn--sm">Ver</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="page()"
+      [pageSize]="pageSize"
+      [total]="total()"
+      itemLabel="cuentas"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+</div>

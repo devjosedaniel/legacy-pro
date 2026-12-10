@@ -82,6 +82,27 @@ export class DashboardComponent implements OnInit {
       items: [
         { label: 'Clientes', icon: 'users', route: '/dashboard/ventas/clientes', permiso: 'clientes' },
         { label: 'Cotizaciones', icon: 'chart', route: '/dashboard/ventas/cotizaciones', permiso: 'cotizaciones' },
+        { label: 'Facturas', icon: 'chart', route: '/dashboard/ventas/facturas', permiso: 'facturas' },
+        {
+          label: 'Guías pendientes por facturar',
+          icon: 'chart',
+          route: '/dashboard/ventas/guias-pendientes-facturar',
+          permiso: 'guias-pendientes-facturar',
+        },
+        {
+          label: 'Control facturas',
+          icon: 'chart',
+          route: '/dashboard/ventas/control-facturas',
+          permiso: 'control-facturas',
+        },
+        { label: 'Cuentas por cobrar', icon: 'chart', route: '/dashboard/ventas/cxc', permiso: 'cxc' },
+        { label: 'Abonos', icon: 'chart', route: '/dashboard/ventas/abonos', permiso: 'abonos' },
+        {
+          label: 'Notas de crédito',
+          icon: 'chart',
+          route: '/dashboard/ventas/notas-credito',
+          permiso: 'notas-credito',
+        },
       ],
     },
     { id: 'trabajos', label: 'Trabajos', icon: 'work', comingSoon: true },
@@ -207,6 +228,18 @@ export class DashboardComponent implements OnInit {
       items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/clientes' });
     } else if (this.permisos.can('cotizaciones')) {
       items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/cotizaciones' });
+    } else if (this.permisos.can('facturas')) {
+      items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/facturas' });
+    } else if (this.permisos.can('cxc')) {
+      items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/cxc' });
+    } else if (this.permisos.can('abonos')) {
+      items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/abonos' });
+    } else if (this.permisos.can('notas-credito')) {
+      items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/notas-credito' });
+    } else if (this.permisos.can('guias-pendientes-facturar')) {
+      items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/guias-pendientes-facturar' });
+    } else if (this.permisos.can('control-facturas')) {
+      items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/control-facturas' });
     } else {
       items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas', disabled: true });
     }
@@ -479,6 +512,58 @@ export class DashboardComponent implements OnInit {
     }
     if (path.startsWith('/dashboard/ventas/cotizaciones')) {
       this.pageHeader.set({ module: 'Ventas', title: 'Cotizaciones' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/facturas/nuevo')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Nueva factura' });
+      return;
+    }
+    if (path.match(/^\/dashboard\/ventas\/facturas\/\d+/)) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Factura' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/facturas')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Facturas' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/guias-pendientes-facturar')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Guías pendientes por facturar' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/control-facturas')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Control facturas' });
+      return;
+    }
+    if (path.match(/^\/dashboard\/ventas\/cxc\/\d+/)) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Cuenta por cobrar' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/cxc')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Cuentas por cobrar' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/abonos/nuevo')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Nuevo abono' });
+      return;
+    }
+    if (path.match(/^\/dashboard\/ventas\/abonos\/\d+/)) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Abono' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/abonos')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Abonos' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/notas-credito/nueva')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Nueva nota de crédito' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/notas-credito/') && path !== '/dashboard/ventas/notas-credito') {
+      this.pageHeader.set({ module: 'Ventas', title: 'Nota de crédito' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/notas-credito')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Notas de crédito' });
       return;
     }
     if (path.startsWith('/dashboard/compras/ordenes/nueva')) {

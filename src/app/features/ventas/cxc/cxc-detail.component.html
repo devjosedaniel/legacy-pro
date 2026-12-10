@@ -1,0 +1,99 @@
+<div class="cxc-detail">
+  <header class="cxc-detail__header">
+    <a routerLink="/dashboard/ventas/cxc" class="cxc-detail__back">← Volver</a>
+    <div>
+      <h2>{{ cxc() ? padCxc(cxc()!.numero) : 'Cuenta por cobrar' }}</h2>
+      <p>{{ cxc()?.clienteNombre || 'Detalle de la cuenta' }}</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel cxc-detail__card"><p>Cargando cuenta...</p></div>
+  } @else if (cxc(); as c) {
+    <section class="panel cxc-detail__card">
+      <div class="cxc-detail__meta">
+        <div>
+          <span>Fecha</span>
+          <strong>{{ formatFecha(c.fecha) }}</strong>
+        </div>
+        <div>
+          <span>Vence</span>
+          <strong>
+            {{ formatFecha(c.vence) }}
+            @if (c.vencida) {
+              <span class="badge badge--anulado">Vencida</span>
+            }
+          </strong>
+        </div>
+        <div>
+          <span>Crédito (días)</span>
+          <strong>{{ c.diasCredito ?? '—' }}</strong>
+        </div>
+        <div>
+          <span>Valor</span>
+          <strong>{{ c.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+        </div>
+        <div>
+          <span>Saldo</span>
+          <strong>{{ c.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+        </div>
+        <div>
+          <span>Estado</span>
+          <strong>{{ c.estadoCuenta || '—' }}</strong>
+        </div>
+      </div>
+      <p class="cxc-detail__concepto">{{ c.concepto || 'Sin concepto' }}</p>
+      @if (c.informacion) {
+        <p class="cxc-detail__info">{{ c.informacion }}</p>
+      }
+    </section>
+
+    <section class="panel cxc-detail__card">
+      <h3>Abonos</h3>
+      @if (c.abonos.length === 0) {
+        <p class="cxc-detail__hint">Esta cuenta aún no tiene abonos activos.</p>
+      } @else {
+        <div class="cxc-detail__table-wrap">
+          <table class="cxc-detail__table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Fecha</th>
+                <th>Abono</th>
+                <th>Concepto</th>
+                <th>Valor</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linea of c.abonos; track linea.id; let i = $index) {
+                <tr>
+                  <td>{{ i + 1 }}</td>
+                  <td>{{ formatFecha(linea.fecha) }}</td>
+                  <td>
+                    @if (puedeVerAbono() && linea.abonoId) {
+                      <a [routerLink]="['/dashboard/ventas/abonos', linea.abonoId]">{{ padAbonoNumero(linea.abonoNumero) }}</a>
+                    } @else {
+                      {{ padAbonoNumero(linea.abonoNumero) }}
+                    }
+                    @if (linea.esRetencion) {
+                      <span class="badge badge--pendiente">Retención</span>
+                    }
+                    @if (linea.esNotaCredito) {
+                      <span class="badge badge--facturado">Nota de crédito</span>
+                    }
+                  </td>
+                  <td>{{ linea.concepto || '—' }}</td>
+                  <td>{{ linea.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

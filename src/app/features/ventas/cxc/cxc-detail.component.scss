@@ -1,0 +1,104 @@
+@use '../../../shared/styles/forms';
+
+:host {
+  display: block;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.cxc-detail__header {
+  margin-bottom: 1rem;
+}
+
+.cxc-detail__back {
+  display: inline-block;
+  margin-bottom: 0.5rem;
+  color: var(--color-text-muted);
+}
+
+.cxc-detail__header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.cxc-detail__card {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.cxc-detail__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+
+  span {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+  }
+}
+
+.cxc-detail__concepto,
+.cxc-detail__info,
+.cxc-detail__hint {
+  margin-top: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.cxc-detail__table-wrap {
+  overflow-x: auto;
+}
+
+.cxc-detail__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+
+  th,
+  td {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+  }
+
+  a {
+    color: var(--color-primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.badge--pendiente {
+  background: #fef3c7;
+  color: #92400e;
+  margin-left: 0.35rem;
+}
+
+.badge--facturado {
+  background: #d1fae5;
+  color: #047857;
+  margin-left: 0.35rem;
+}
+
+.badge--anulado {
+  background: #fee2e2;
+  color: #b91c1c;
+  margin-left: 0.35rem;
+}
+
+.alert {
+  margin-bottom: 1rem;
+}
