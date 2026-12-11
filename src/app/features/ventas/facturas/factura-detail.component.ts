@@ -1,7 +1,6 @@
 import { CurrencyPipe } from '@angular/common';
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Factura, etiquetaEstadoFactura } from '../../../core/models/factura.model';
 import { FacturaService } from '../../../core/services/factura.service';
@@ -16,7 +15,6 @@ export class FacturaDetailComponent implements OnInit {
   private readonly api = inject(FacturaService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly sanitizer = inject(DomSanitizer);
 
   protected readonly etiquetaEstadoFactura = etiquetaEstadoFactura;
   protected readonly loading = signal(true);
@@ -29,10 +27,13 @@ export class FacturaDetailComponent implements OnInit {
   protected readonly factura = signal<Factura | null>(null);
   protected retNumero = '';
   protected retValor: number | null = null;
-  protected readonly rideUrl = computed(() => {
-    const url = this.factura()?.urlRide;
-    return url ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null;
-  });
+
+  protected correos(email: string | null | undefined): string[] {
+    return (email || '')
+      .split(/[,;]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));

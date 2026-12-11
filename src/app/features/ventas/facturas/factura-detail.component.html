@@ -62,17 +62,21 @@
         <div><span>Fecha</span><strong>{{ f.fecha }}</strong></div>
         <div><span>Cliente</span><strong>{{ f.clienteNombre || '—' }}</strong></div>
         <div><span>Crédito</span><strong>{{ f.credito }} días</strong></div>
-        <div><span>Correo</span><strong>{{ f.email || '—' }}</strong></div>
         <div><span>Total</span><strong>{{ f.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
+        <div class="factura-detail__correos">
+          <span>Correo</span>
+          @if (correos(f.email).length) {
+            <ul>
+              @for (correo of correos(f.email); track correo) {
+                <li>{{ correo }}</li>
+              }
+            </ul>
+          } @else {
+            <strong>—</strong>
+          }
+        </div>
       </div>
     </section>
-
-    @if (rideUrl()) {
-      <section class="panel factura-detail__card">
-        <h3>Vista previa RIDE</h3>
-        <iframe class="factura-detail__ride" [src]="rideUrl()" title="RIDE de la factura"></iframe>
-      </section>
-    }
 
     <section class="panel factura-detail__card">
       <h3>Líneas</h3>
@@ -152,12 +156,32 @@
       </section>
 
       <section class="panel factura-detail__card factura-detail__totales">
-        <p>Descuento: {{ f.descuento | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
-        <p>Subtotal IVA: {{ f.subtotalIva | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
-        <p>Subtotal IVA 0%: {{ f.subtotalIva0 | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
-        <p>Subtotal: {{ f.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
-        <p>IVA {{ f.pctIva }}%: {{ f.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</p>
-        <p><strong>Total: {{ f.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></p>
+        <dl>
+          <div>
+            <dt>Descuento</dt>
+            <dd>{{ f.descuento | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>Subtotal IVA</dt>
+            <dd>{{ f.subtotalIva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>Subtotal IVA 0%</dt>
+            <dd>{{ f.subtotalIva0 | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>Subtotal</dt>
+            <dd>{{ f.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div>
+            <dt>IVA {{ f.pctIva }}%</dt>
+            <dd>{{ f.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+          <div class="factura-detail__totales-total">
+            <dt>Total</dt>
+            <dd>{{ f.total | currency: 'USD' : 'symbol' : '1.2-2' }}</dd>
+          </div>
+        </dl>
       </section>
     </div>
   }

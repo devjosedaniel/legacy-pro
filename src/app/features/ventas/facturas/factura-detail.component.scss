@@ -17,9 +17,45 @@
 .factura-detail__card { padding: 1.25rem; margin-bottom: 1rem; }
 .factura-detail__meta {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem 1.25rem;
   span { display: block; font-size: 0.75rem; color: var(--color-text-muted); }
+  strong { display: block; }
+}
+.factura-detail__correos {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.15rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+
+  span {
+    flex: 0 0 auto;
+    margin-top: 0.28rem;
+  }
+
+  ul {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    max-width: 100%;
+    padding: 0.15rem 0.6rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-border) 35%, var(--color-surface));
+    font-size: 0.8rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
 }
 .factura-detail__table-wrap { overflow-x: auto; }
 .factura-detail__table {
@@ -34,12 +70,27 @@
   grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
   gap: 1rem;
 }
-.factura-detail__totales { text-align: right; }
-.factura-detail__ride {
-  width: 100%;
-  min-height: 32rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+.factura-detail__totales {
+  dl { margin: 0; }
+  div {
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) auto;
+    gap: 1rem;
+    align-items: baseline;
+    padding: 0.2rem 0;
+  }
+  dt, dd { margin: 0; }
+  dd {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+.factura-detail__totales-total {
+  border-top: 1px solid var(--color-border);
+  margin-top: 0.25rem;
+  padding-top: 0.45rem !important;
+  dt, dd { font-weight: 700; }
 }
 .badge { display: inline-block; padding: 0.15rem 0.4rem; border-radius: 4px; }
 .badge--anulado { background: #fee2e2; color: #b91c1c; }
