@@ -29,6 +29,7 @@
   } @else if (factura(); as f) {
     <div class="factura-detail__actions">
       @if (f.activa && f.estado === 'pendiente') {
+        <a class="btn btn--outline btn--sm" [routerLink]="['/dashboard/ventas/facturas', f.id, 'editar']">Editar</a>
         <button type="button" class="btn btn--primary btn--sm" [disabled]="generating()" (click)="generar()">
           {{ generating() ? 'Generando…' : 'Generar' }}
         </button>

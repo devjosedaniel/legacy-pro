@@ -3,7 +3,7 @@ import { Component, DestroyRef, computed, inject, OnInit, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { forkJoin, merge } from 'rxjs';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Cliente } from '../../../core/models/cliente.model';
 import { padSecuencia } from '../../../core/models/cotizacion.model';
 import { GuiaRemision, GuiaRemisionDetalle } from '../../../core/models/guia-remision.model';
@@ -32,9 +32,13 @@ export class FacturaFormComponent implements OnInit {
   private readonly guiasApi = inject(GuiaRemisionService);
   private readonly api = inject(FacturaService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private hydrating = false;
 
   protected readonly ivaPct = FACTURA_IVA;
+  protected readonly editId = signal<number | null>(null);
+  protected readonly loadingEdit = signal(false);
   protected readonly saving = signal(false);
   protected readonly loadingDup = signal(false);
   protected readonly loadingGuia = signal(false);
@@ -147,6 +151,8 @@ export class FacturaFormComponent implements OnInit {
       this.calcularTotales();
     });
     this.calcularTotales();
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (id) this.cargarEdicion(id);
   }
 
   protected asLinea(linea: AbstractControl): FormGroup {
@@ -774,6 +780,7 @@ export class FacturaFormComponent implements OnInit {
       return;
     }
     this.saving.set(true);
+    const editId = this.editId();
     const payload: FacturaCreatePayload = {
       fecha: this.form.controls.fecha.value,
       cliente_id: Number(this.form.controls.clienteId.value),
@@ -805,7 +812,8 @@ export class FacturaFormComponent implements OnInit {
       guias: this.guias().map((g) => ({ id: g.id })),
       cotizaciones: this.cotizaciones().map((c) => ({ id: c.id })),
     };
-    this.api.create(payload).subscribe({
+    const request = editId ? this.api.update(editId, payload) : this.api.create(payload);
+    request.subscribe({
       next: (res) => {
         this.saving.set(false);
         void this.router.navigate(['/dashboard/ventas/facturas', res.factura.id]);
@@ -855,28 +863,94 @@ export class FacturaFormComponent implements OnInit {
     }
   }
 
+  private cargarEdicion(id: number): void {
+    this.editId.set(id);
+    this.loadingEdit.set(true);
+    this.api.getById(id).subscribe({
+      next: (factura) => {
+        this.loadingEdit.set(false);
+        if (!factura.activa || factura.estado !== 'pendiente') {
+          this.errorMessage.set('Solo se puede editar una factura pendiente que no esté generada ni anulada.');
+          void this.router.navigate(['/dashboard/ventas/facturas', id]);
+          return;
+        }
+        this.hydrating = true;
+        this.form.patchValue({
+          fecha: factura.fecha.replace(/\//g, '-').slice(0, 10),
+          clienteId: String(factura.clienteId),
+          email: factura.email,
+          credito: factura.credito,
+        });
+        this.detalles.clear();
+        for (const d of factura.detalles) {
+          const linea = this.crearLinea();
+          linea.patchValue(
+            {
+              productoId: d.productoId ? String(d.productoId) : '',
+              descripcion: d.descripcion,
+              codigoAuxiliar: d.codigoAuxiliar,
+              cantidad: d.cantidad,
+              precio: d.precio,
+              pctDescuento: d.pctDescuento,
+              descuento: d.descuento,
+              pctIva: d.pctIva,
+              subtotal: d.subtotal,
+              iva: d.iva,
+              total: d.total,
+            },
+            { emitEvent: false },
+          );
+          this.detalles.push(linea);
+        }
+        if (this.detalles.length === 0) this.agregarLinea();
+        this.adicionales.clear();
+        for (const a of factura.adicionales) {
+          this.adicionales.push(
+            this.fb.nonNullable.group({
+              nombre: [a.nombre, Validators.required],
+              valor: [a.valor, Validators.required],
+            }),
+          );
+        }
+        this.guias.set(factura.guias.filter((g) => g.id));
+        this.cotizaciones.set(factura.cotizaciones.filter((c) => c.id));
+        this.hydrating = false;
+        this.recalcularLineas();
+      },
+      error: (err: Error) => {
+        this.loadingEdit.set(false);
+        this.errorMessage.set(err.message);
+      },
+    });
+  }
+
   private onCliente(id: string): void {
-    this.confirmarFecha.set(false);
-    this.guiasPendientes.set([]);
-    this.guiasSeleccionadas.set(new Set());
-    this.pendientesModo.set(null);
-    this.cotizLote.set([]);
-    this.guiaLote.set([]);
-    this.guiaDetalles.clear();
+    const conservarContacto = this.hydrating;
+    if (!conservarContacto) {
+      this.confirmarFecha.set(false);
+      this.guiasPendientes.set([]);
+      this.guiasSeleccionadas.set(new Set());
+      this.pendientesModo.set(null);
+      this.cotizLote.set([]);
+      this.guiaLote.set([]);
+      this.guiaDetalles.clear();
+    }
     if (!id) {
-      this.clienteSel.set(null);
+      if (!conservarContacto) this.clienteSel.set(null);
       return;
     }
     this.clientesApi.getById(Number(id)).subscribe({
       next: (cliente) => {
         this.clienteSel.set(cliente);
-        const emails = [cliente.email3, cliente.email1, cliente.email2, cliente.email4]
-          .map((e) => (e || '').trim())
-          .filter(Boolean);
-        this.form.patchValue({
-          email: emails.join(',') || this.form.controls.email.value,
-          credito: cliente.credito ?? 0,
-        });
+        if (!conservarContacto) {
+          const emails = [cliente.email3, cliente.email1, cliente.email2, cliente.email4]
+            .map((e) => (e || '').trim())
+            .filter(Boolean);
+          this.form.patchValue({
+            email: emails.join(',') || this.form.controls.email.value,
+            credito: cliente.credito ?? 0,
+          });
+        }
         this.productosApi.precios(cliente.id).subscribe({
           next: (precios) => this.precios.set(precios),
           error: () => this.precios.set([]),

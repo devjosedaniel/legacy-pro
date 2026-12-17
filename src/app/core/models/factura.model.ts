@@ -134,6 +134,8 @@ export interface Factura {
   retencion: FacturaRetencion | null;
   detalles: FacturaDetalle[];
   adicionales: FacturaAdicional[];
+  guias: Array<{ id: number; numero: string }>;
+  cotizaciones: Array<{ id: number; secuencia: string }>;
 }
 
 export interface FacturaCreatePayload {
@@ -244,6 +246,21 @@ export function mapFactura(api: Record<string, unknown>): Factura {
       ? api['adicionales'].map((a) => {
           const row = a as { id?: number; nombre?: string; valor?: string };
           return { id: Number(row.id ?? 0), nombre: String(row.nombre ?? ''), valor: String(row.valor ?? '') };
+        })
+      : [],
+    guias: Array.isArray(api['guias'])
+      ? api['guias'].map((g) => {
+          const row = g as { id?: number; numero_documento?: string; secuencia?: string };
+          return {
+            id: Number(row.id ?? 0),
+            numero: String(row.numero_documento || row.secuencia || row.id || ''),
+          };
+        })
+      : [],
+    cotizaciones: Array.isArray(api['cotizaciones'])
+      ? api['cotizaciones'].map((c) => {
+          const row = c as { id?: number; secuencia?: string };
+          return { id: Number(row.id ?? 0), secuencia: String(row.secuencia ?? '') };
         })
       : [],
   };

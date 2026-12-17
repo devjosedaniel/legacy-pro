@@ -1,9 +1,19 @@
 <div class="factura-form">
   <header class="factura-form__header">
-    <a routerLink="/dashboard/ventas/facturas" class="factura-form__back">← Volver</a>
+    <a
+      class="factura-form__back"
+      [routerLink]="editId() ? ['/dashboard/ventas/facturas', editId()] : '/dashboard/ventas/facturas'"
+    >
+      ← Volver
+    </a>
     <div>
-      <h2>Nueva factura</h2>
-      <p>Se registra con la misma API de Legacy.</p>
+      @if (editId()) {
+        <h2>Editar factura</h2>
+        <p>Se puede guardar mientras siga pendiente, sin generar y sin anular.</p>
+      } @else {
+        <h2>Nueva factura</h2>
+        <p>Se registra con la misma API de Legacy.</p>
+      }
     </div>
   </header>
 
@@ -16,7 +26,10 @@
     </div>
   }
 
-  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+  @if (loadingEdit()) {
+    <div class="panel"><p>Cargando factura...</p></div>
+  }
+  <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate [hidden]="loadingEdit()">
     <div class="factura-form__top">
       <section class="panel factura-form__card">
         <h3>Cliente</h3>
@@ -567,9 +580,14 @@
     </section>
 
     <div class="factura-form__footer">
-      <a routerLink="/dashboard/ventas/facturas" class="btn btn--outline">Cancelar</a>
-      <button type="submit" class="btn btn--primary" [disabled]="saving()">
-        {{ saving() ? 'Guardando…' : 'Guardar' }}
+      <a
+        class="btn btn--outline"
+        [routerLink]="editId() ? ['/dashboard/ventas/facturas', editId()] : '/dashboard/ventas/facturas'"
+      >
+        Cancelar
+      </a>
+      <button type="submit" class="btn btn--primary" [disabled]="saving() || loadingEdit()">
+        {{ saving() ? 'Guardando…' : editId() ? 'Guardar cambios' : 'Guardar' }}
       </button>
     </div>
   </form>

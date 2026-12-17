@@ -84,15 +84,14 @@ export class FacturaService {
   }
 
   create(payload: FacturaCreatePayload): Observable<{ mensaje: string; factura: Factura }> {
-    return this.http
-      .post<{ mensaje?: string; factura?: Record<string, unknown> }>(this.baseUrl, payload)
-      .pipe(
-        map((res) => ({
-          mensaje: res.mensaje || 'Factura creada correctamente',
-          factura: mapFactura(res.factura ?? {}),
-        })),
-        catchError((err) => throwError(() => new Error(extractApiError(err)))),
-      );
+    return this.guardar(this.http.post<{ mensaje?: string; factura?: Record<string, unknown> }>(this.baseUrl, payload), 'Factura creada correctamente');
+  }
+
+  update(id: number, payload: FacturaCreatePayload): Observable<{ mensaje: string; factura: Factura }> {
+    return this.guardar(
+      this.http.put<{ mensaje?: string; factura?: Record<string, unknown> }>(`${this.baseUrl}/${id}`, payload),
+      'Factura actualizada correctamente',
+    );
   }
 
   generar(id: number): Observable<{ mensaje: string; factura: Factura }> {
@@ -167,6 +166,19 @@ export class FacturaService {
         map((res) => res.guias ?? []),
         catchError((err) => throwError(() => new Error(extractApiError(err)))),
       );
+  }
+
+  private guardar(
+    request: Observable<{ mensaje?: string; factura?: Record<string, unknown> }>,
+    fallback: string,
+  ): Observable<{ mensaje: string; factura: Factura }> {
+    return request.pipe(
+      map((res) => ({
+        mensaje: res.mensaje || fallback,
+        factura: mapFactura(res.factura ?? {}),
+      })),
+      catchError((err) => throwError(() => new Error(extractApiError(err)))),
+    );
   }
 
   private reportParams(params: {
