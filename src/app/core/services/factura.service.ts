@@ -118,8 +118,8 @@ export class FacturaService {
     );
   }
 
-  registrarRetencion(id: number, numero: string, valor: number): Observable<string> {
-    return this.http.post<{ mensaje?: string }>(`${this.baseUrl}/${id}/retencion`, { numero, valor }).pipe(
+  registrarRetencion(id: number, numero: string, valor: number, fecha: string): Observable<string> {
+    return this.http.post<{ mensaje?: string }>(`${this.baseUrl}/${id}/retencion`, { numero, valor, fecha }).pipe(
       map((res) => res.mensaje || 'Retención registrada correctamente'),
       catchError((err) => throwError(() => new Error(extractApiError(err)))),
     );

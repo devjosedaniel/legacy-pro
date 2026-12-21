@@ -60,7 +60,7 @@
 
     <section class="panel factura-detail__card">
       <div class="factura-detail__meta">
-        <div><span>Fecha</span><strong>{{ f.fecha }}</strong></div>
+        <div><span>Fecha</span><strong>{{ formatFecha(f.fecha) }}</strong></div>
         <div><span>Cliente</span><strong>{{ f.clienteNombre || '—' }}</strong></div>
         <div><span>Crédito</span><strong>{{ f.credito }} días</strong></div>
         <div><span>Total</span><strong>{{ f.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
@@ -134,6 +134,10 @@
           <div class="field">
             <label for="retValor">Valor</label>
             <input id="retValor" type="number" min="0" step="0.01" [(ngModel)]="retValor" />
+          </div>
+          <div class="field">
+            <label for="retFecha">Fecha</label>
+            <input id="retFecha" type="date" [(ngModel)]="retFecha" />
           </div>
           <button type="button" class="btn btn--primary btn--sm" [disabled]="savingRet()" (click)="registrarRetencion()">
             {{ savingRet() ? 'Guardando…' : 'Registrar' }}

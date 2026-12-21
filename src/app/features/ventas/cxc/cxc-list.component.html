@@ -2,7 +2,12 @@
   <header class="ventas-page__header">
     <div>
       <h2>Cuentas por cobrar</h2>
-      <p>{{ total() }} cuentas según los filtros.</p>
+      <p>
+        {{ total() }} cuentas según los filtros.
+        @if (fechaCorte()) {
+          Saldos al {{ formatFecha(fechaCorte()) }}.
+        }
+      </p>
     </div>
     <div class="ventas-page__header-actions">
       <button type="button" class="btn btn--outline" [disabled]="downloading() !== null" (click)="descargar('pdf')">
@@ -50,6 +55,10 @@
         placeholder="Todos los clientes"
         emptyMessage="Sin clientes con ese criterio"
       />
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="cxc-corte">Corte</label>
+      <input id="cxc-corte" type="date" [value]="fechaCorte()" (change)="onFechaCorte($any($event.target).value)" />
     </div>
     <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
       <label for="cxc-estado">Estado</label>

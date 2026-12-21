@@ -15,6 +15,7 @@ export class CxcService {
     pagina: number;
     clienteId?: number | null;
     estadoId?: string | number | null;
+    fechaCorte?: string | null;
   }): Observable<{ items: Cxc[]; total: number; saldos: number; vencido: number }> {
     let httpParams = new HttpParams()
       .set('limite', String(params.limite))
@@ -24,6 +25,9 @@ export class CxcService {
     }
     if (params.estadoId != null && params.estadoId !== '') {
       httpParams = httpParams.set('estado_id', String(params.estadoId));
+    }
+    if (params.fechaCorte) {
+      httpParams = httpParams.set('fecha_corte', params.fechaCorte);
     }
     return this.http
       .get<{
@@ -55,21 +59,24 @@ export class CxcService {
     );
   }
 
-  downloadPdf(params: { clienteId?: number | null; estadoId?: string | number | null }): Observable<Blob> {
+  downloadPdf(params: { clienteId?: number | null; estadoId?: string | number | null; fechaCorte?: string | null }): Observable<Blob> {
     return this.fetchBlob(`${this.baseUrl}/reporte/pdf`, this.reportParams(params));
   }
 
-  downloadExcel(params: { clienteId?: number | null; estadoId?: string | number | null }): Observable<Blob> {
+  downloadExcel(params: { clienteId?: number | null; estadoId?: string | number | null; fechaCorte?: string | null }): Observable<Blob> {
     return this.fetchBlob(`${this.baseUrl}/reporte/excel`, this.reportParams(params));
   }
 
-  private reportParams(params: { clienteId?: number | null; estadoId?: string | number | null }): HttpParams {
+  private reportParams(params: { clienteId?: number | null; estadoId?: string | number | null; fechaCorte?: string | null }): HttpParams {
     let httpParams = new HttpParams();
     if (params.clienteId) {
       httpParams = httpParams.set('cliente_id', String(params.clienteId));
     }
     if (params.estadoId != null && params.estadoId !== '') {
       httpParams = httpParams.set('estado_id', String(params.estadoId));
+    }
+    if (params.fechaCorte) {
+      httpParams = httpParams.set('fecha_corte', params.fechaCorte);
     }
     return httpParams;
   }

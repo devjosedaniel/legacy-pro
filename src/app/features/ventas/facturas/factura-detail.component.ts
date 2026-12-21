@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Factura, etiquetaEstadoFactura } from '../../../core/models/factura.model';
+import { formatFecha as formatearFecha, hoyLocal } from '../../../core/utils/fecha.util';
 import { FacturaService } from '../../../core/services/factura.service';
 
 @Component({
@@ -17,6 +18,7 @@ export class FacturaDetailComponent implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly etiquetaEstadoFactura = etiquetaEstadoFactura;
+  protected readonly formatFecha = formatearFecha;
   protected readonly loading = signal(true);
   protected readonly generating = signal(false);
   protected readonly sending = signal(false);
@@ -27,6 +29,7 @@ export class FacturaDetailComponent implements OnInit {
   protected readonly factura = signal<Factura | null>(null);
   protected retNumero = '';
   protected retValor: number | null = null;
+  protected retFecha = hoyLocal();
 
   protected correos(email: string | null | undefined): string[] {
     return (email || '')
@@ -105,10 +108,10 @@ export class FacturaDetailComponent implements OnInit {
 
   protected registrarRetencion(): void {
     const f = this.factura();
-    if (!f || !this.retNumero || this.retValor == null) return;
+    if (!f || !this.retNumero || this.retValor == null || !this.retFecha) return;
     this.savingRet.set(true);
     this.errorMessage.set(null);
-    this.api.registrarRetencion(f.id, this.retNumero, this.retValor).subscribe({
+    this.api.registrarRetencion(f.id, this.retNumero, this.retValor, this.retFecha).subscribe({
       next: (mensaje) => {
         this.savingRet.set(false);
         this.successMessage.set(mensaje);

@@ -11,6 +11,7 @@ import {
 } from '../../../core/models/factura.model';
 import { ClienteService } from '../../../core/services/cliente.service';
 import { FacturaService } from '../../../core/services/factura.service';
+import { formatFecha as formatearFecha } from '../../../core/utils/fecha.util';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import {
   SearchSelectComponent,
@@ -103,10 +104,7 @@ export class FacturasListComponent implements OnInit {
   }
 
   protected formatFecha(value: string): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value.slice(0, 10);
-    return date.toLocaleDateString('es-EC');
+    return formatearFecha(value);
   }
 
   protected badgeClass(estado: FacturaListItem['estado']): string {

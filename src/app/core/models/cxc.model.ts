@@ -1,3 +1,5 @@
+import { esFechaPasada } from '../utils/fecha.util';
+
 export const CXC_ESTADOS_FILTRO = [
   { id: '1', nombre: 'Pendientes' },
   { id: '2', nombre: 'Vencidas' },
@@ -50,15 +52,12 @@ function flag(value: unknown): boolean {
 }
 
 function isVencida(api: Record<string, unknown>): boolean {
+  if (api['vencida'] === true || api['vencida'] === 1 || api['vencida'] === '1') return true;
+  if (api['vencida'] === false || api['vencida'] === 0 || api['vencida'] === '0') return false;
   const estadoId = num(api['estado_id']);
   const vence = api['vence'] as string | null;
   if (estadoId !== 1 || !vence) return false;
-  const date = new Date(vence);
-  if (Number.isNaN(date.getTime())) return false;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  date.setHours(0, 0, 0, 0);
-  return date < today;
+  return esFechaPasada(vence);
 }
 
 export function mapCxc(api: Record<string, unknown>): Cxc {

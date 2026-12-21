@@ -3,6 +3,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Cxc, padAbonoNumero, padCxc } from '../../../core/models/cxc.model';
 import { CxcService } from '../../../core/services/cxc.service';
+import { formatFecha as formatearFecha } from '../../../core/utils/fecha.util';
 import { PermisoService } from '../../../core/services/permiso.service';
 
 @Component({
@@ -46,9 +47,6 @@ export class CxcDetailComponent implements OnInit {
   }
 
   protected formatFecha(value: string | null): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleDateString('es-EC');
+    return formatearFecha(value);
   }
 }

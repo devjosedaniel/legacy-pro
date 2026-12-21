@@ -7,6 +7,7 @@ import { Cliente } from '../../../core/models/cliente.model';
 import { Cxc, CXC_ESTADOS_FILTRO, padCxc } from '../../../core/models/cxc.model';
 import { ClienteService } from '../../../core/services/cliente.service';
 import { CxcService } from '../../../core/services/cxc.service';
+import { formatFecha as formatearFecha } from '../../../core/utils/fecha.util';
 import { ReporteService } from '../../../core/services/reporte.service';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import {
@@ -34,6 +35,7 @@ export class CxcListComponent implements OnInit, OnDestroy {
   protected readonly estados = CXC_ESTADOS_FILTRO;
   protected readonly clienteFilter = signal('');
   protected readonly estadoFilter = signal('1');
+  protected readonly fechaCorte = signal('');
   protected readonly clienteFilterControl = new FormControl('', { nonNullable: true });
   protected readonly page = signal(1);
   protected readonly total = signal(0);
@@ -74,6 +76,11 @@ export class CxcListComponent implements OnInit, OnDestroy {
     this.cargar(1);
   }
 
+  protected onFechaCorte(value: string): void {
+    this.fechaCorte.set(value);
+    this.cargar(1);
+  }
+
   protected buscar(): void {
     this.cargar(1);
   }
@@ -82,6 +89,7 @@ export class CxcListComponent implements OnInit, OnDestroy {
     this.clienteFilterControl.setValue('', { emitEvent: false });
     this.clienteFilter.set('');
     this.estadoFilter.set('1');
+    this.fechaCorte.set('');
     this.cargar(1);
   }
 
@@ -90,10 +98,7 @@ export class CxcListComponent implements OnInit, OnDestroy {
   }
 
   protected formatFecha(value: string | null): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return date.toLocaleDateString('es-EC');
+    return formatearFecha(value);
   }
 
   protected descargar(kind: 'pdf' | 'excel'): void {
@@ -102,6 +107,7 @@ export class CxcListComponent implements OnInit, OnDestroy {
     const filters = {
       clienteId: this.clienteFilter() ? Number(this.clienteFilter()) : null,
       estadoId: this.estadoFilter() || null,
+      fechaCorte: this.fechaCorte() || null,
     };
     const req$ = kind === 'pdf' ? this.api.downloadPdf(filters) : this.api.downloadExcel(filters);
     req$.subscribe({
@@ -127,6 +133,7 @@ export class CxcListComponent implements OnInit, OnDestroy {
         pagina: page,
         clienteId: this.clienteFilter() ? Number(this.clienteFilter()) : null,
         estadoId: this.estadoFilter() || null,
+        fechaCorte: this.fechaCorte() || null,
       })
       .subscribe({
         next: ({ items, total, saldos, vencido }) => {
@@ -150,6 +157,7 @@ export class CxcListComponent implements OnInit, OnDestroy {
         JSON.stringify({
           clienteId: this.clienteFilter(),
           estadoId: this.estadoFilter(),
+          fechaCorte: this.fechaCorte(),
           page,
         }),
       );
@@ -162,10 +170,11 @@ export class CxcListComponent implements OnInit, OnDestroy {
     try {
       const raw = localStorage.getItem(FILTERS_KEY);
       if (!raw) return 1;
-      const saved = JSON.parse(raw) as { clienteId?: string; estadoId?: string; page?: number };
+      const saved = JSON.parse(raw) as { clienteId?: string; estadoId?: string; fechaCorte?: string; page?: number };
       this.clienteFilter.set(saved.clienteId ?? '');
       this.clienteFilterControl.setValue(saved.clienteId ?? '', { emitEvent: false });
       this.estadoFilter.set(saved.estadoId || '1');
+      this.fechaCorte.set(saved.fechaCorte ?? '');
       return saved.page && saved.page > 0 ? saved.page : 1;
     } catch {
       return 1;

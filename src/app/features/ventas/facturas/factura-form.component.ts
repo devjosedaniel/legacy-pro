@@ -5,6 +5,7 @@ import { AbstractControl, FormArray, FormBuilder, FormGroup, ReactiveFormsModule
 import { forkJoin, merge } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Cliente } from '../../../core/models/cliente.model';
+import { fechaParaInput, hoyLocal } from '../../../core/utils/fecha.util';
 import { padSecuencia } from '../../../core/models/cotizacion.model';
 import { GuiaRemision, GuiaRemisionDetalle } from '../../../core/models/guia-remision.model';
 import {
@@ -876,7 +877,7 @@ export class FacturaFormComponent implements OnInit {
         }
         this.hydrating = true;
         this.form.patchValue({
-          fecha: factura.fecha.replace(/\//g, '-').slice(0, 10),
+          fecha: fechaParaInput(factura.fecha),
           clienteId: String(factura.clienteId),
           email: factura.email,
           credito: factura.credito,
@@ -1060,7 +1061,7 @@ export class FacturaFormComponent implements OnInit {
   }
 
   private hoy(): string {
-    return new Date().toISOString().slice(0, 10);
+    return hoyLocal();
   }
 
   protected esFacturado(valor: unknown): boolean {
