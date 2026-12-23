@@ -86,6 +86,7 @@ export class DashboardComponent implements OnInit {
       label: 'Ventas',
       icon: 'sales',
       items: [
+        { label: 'Resumen', icon: 'home', route: '/dashboard/ventas/resumen', exact: true, permiso: 'ventas-resumen' },
         { label: 'Clientes', icon: 'users', route: '/dashboard/ventas/clientes', permiso: 'clientes' },
         { label: 'Cotizaciones', icon: 'chart', route: '/dashboard/ventas/cotizaciones', permiso: 'cotizaciones' },
         { label: 'Facturas', icon: 'chart', route: '/dashboard/ventas/facturas', permiso: 'facturas' },
@@ -198,6 +199,12 @@ export class DashboardComponent implements OnInit {
           route: '/dashboard/contabilidad/emision',
           permiso: 'sri-emision-config',
         },
+        {
+          label: 'Bancos',
+          icon: 'chart',
+          route: '/dashboard/contabilidad/bancos',
+          permiso: 'bancos',
+        },
       ],
     },
     { id: 'configuracion', label: 'Configuración', icon: 'settings', comingSoon: true },
@@ -231,7 +238,9 @@ export class DashboardComponent implements OnInit {
       items.push({ label: 'Inventario', icon: 'inventory', route: '/dashboard/inventario', exact: true });
     }
 
-    if (this.permisos.can('clientes')) {
+    if (this.permisos.can('ventas-resumen')) {
+      items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/resumen' });
+    } else if (this.permisos.can('clientes')) {
       items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/clientes' });
     } else if (this.permisos.can('cotizaciones')) {
       items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/cotizaciones' });
@@ -532,6 +541,10 @@ export class DashboardComponent implements OnInit {
       this.pageHeader.set({ module: 'Producción', title: 'Inicio' });
       return;
     }
+    if (path.startsWith('/dashboard/ventas/resumen')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Resumen' });
+      return;
+    }
     if (path.startsWith('/dashboard/ventas/clientes/nuevo')) {
       this.pageHeader.set({ module: 'Ventas', title: 'Nuevo cliente' });
       return;
@@ -694,6 +707,18 @@ export class DashboardComponent implements OnInit {
     }
     if (path.startsWith('/dashboard/contabilidad/emision')) {
       this.pageHeader.set({ module: 'Contabilidad', title: 'Emisión SRI' });
+      return;
+    }
+    if (path.startsWith('/dashboard/contabilidad/bancos/nuevo')) {
+      this.pageHeader.set({ module: 'Contabilidad', title: 'Nuevo banco' });
+      return;
+    }
+    if (path.match(/^\/dashboard\/contabilidad\/bancos\/\d+/)) {
+      this.pageHeader.set({ module: 'Contabilidad', title: 'Editar banco' });
+      return;
+    }
+    if (path.startsWith('/dashboard/contabilidad/bancos')) {
+      this.pageHeader.set({ module: 'Contabilidad', title: 'Bancos' });
       return;
     }
     if (path.startsWith('/dashboard/contabilidad')) {

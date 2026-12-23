@@ -1,0 +1,86 @@
+<div class="compras-page">
+  <header class="compras-page__header">
+    <div>
+      <h2>Bancos</h2>
+      <p>{{ activos() }} activos de {{ bancos().length }} cuentas registradas.</p>
+    </div>
+    <div class="compras-page__header-actions">
+      <a routerLink="/dashboard/contabilidad/bancos/nuevo" class="btn btn--primary">+ Agregar</a>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success" role="status">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section class="compras-page__filters panel">
+    <div class="compras-page__search">
+      <input
+        type="search"
+        placeholder="Buscar banco o número de cuenta..."
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </div>
+  </section>
+
+  @if (isLoading()) {
+    <div class="compras-page__empty panel"><p>Cargando bancos...</p></div>
+  } @else if (filtered().length === 0) {
+    <div class="compras-page__empty panel">
+      <h3>No se encontraron bancos</h3>
+      <p>Prueba con otra búsqueda o registra una cuenta nueva.</p>
+      <a routerLink="/dashboard/contabilidad/bancos/nuevo" class="btn btn--primary">+ Agregar</a>
+    </div>
+  } @else {
+    <div class="compras-page__table-wrap panel">
+      <table class="compras-page__table">
+        <thead>
+          <tr>
+            <th>Banco</th>
+            <th>Cuenta</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (banco of filtered(); track banco.id) {
+            <tr>
+              <td data-label="Banco"><strong>{{ banco.nombre }}</strong></td>
+              <td data-label="Cuenta">{{ banco.cuenta || '—' }}</td>
+              <td data-label="Estado">
+                <span class="badge" [attr.data-estado]="banco.estado ? 'activo' : 'inactivo'">
+                  {{ banco.estado ? 'Activo' : 'Inactivo' }}
+                </span>
+              </td>
+              <td class="compras-page__actions">
+                <a [routerLink]="['/dashboard/contabilidad/bancos', banco.id]" class="btn btn--outline btn--sm">
+                  Editar
+                </a>
+                @if (banco.estado) {
+                  <button type="button" class="btn btn--outline btn--sm" (click)="confirmDelete(banco)">
+                    Desactivar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <app-confirm-dialog
+    [open]="confirmOpen()"
+    [loading]="confirmLoading()"
+    title="Desactivar banco"
+    message="El banco quedará inactivo y dejará de aparecer al registrar abonos, cheques o transferencias."
+    [highlight]="pendingDelete()?.nombre ?? ''"
+    confirmLabel="Sí, desactivar"
+    (confirmed)="onConfirmDelete()"
+    (cancelled)="onCancelDelete()"
+  />
+</div>

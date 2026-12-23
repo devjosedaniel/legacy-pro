@@ -220,7 +220,13 @@ export const routes: Routes = [
           ),
         canActivate: [permisoGuard('produccion-guias-remision')],
       },
-      { path: 'ventas', redirectTo: 'ventas/clientes', pathMatch: 'full' },
+      { path: 'ventas', redirectTo: 'ventas/resumen', pathMatch: 'full' },
+      {
+        path: 'ventas/resumen',
+        loadComponent: () =>
+          import('./features/ventas/resumen/ventas-resumen.component').then((m) => m.VentasResumenComponent),
+        canActivate: [permisoGuard('ventas-resumen')],
+      },
       {
         path: 'ventas/clientes',
         loadComponent: () =>
@@ -511,6 +517,30 @@ export const routes: Routes = [
         canActivate: [permisoGuard('compras-importaciones')],
       },
       { path: 'contabilidad', redirectTo: 'contabilidad/recibidos', pathMatch: 'full' },
+      {
+        path: 'contabilidad/bancos',
+        loadComponent: () =>
+          import('./features/contabilidad/bancos/bancos-list.component').then(
+            (m) => m.BancosListComponent,
+          ),
+        canActivate: [permisoGuard('bancos')],
+      },
+      {
+        path: 'contabilidad/bancos/nuevo',
+        loadComponent: () =>
+          import('./features/contabilidad/bancos/banco-form.component').then(
+            (m) => m.BancoFormComponent,
+          ),
+        canActivate: [permisoGuard('bancos')],
+      },
+      {
+        path: 'contabilidad/bancos/:id',
+        loadComponent: () =>
+          import('./features/contabilidad/bancos/banco-form.component').then(
+            (m) => m.BancoFormComponent,
+          ),
+        canActivate: [permisoGuard('bancos')],
+      },
       {
         path: 'contabilidad/emision',
         loadComponent: () =>

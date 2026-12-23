@@ -1,0 +1,61 @@
+@use '../../../shared/styles/forms';
+
+:host {
+  display: block;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.banco-form__header {
+  margin-bottom: 1.25rem;
+}
+
+.banco-form__back {
+  display: inline-block;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.banco-form__header h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.banco-form__header p,
+.alert {
+  margin-bottom: 1rem;
+  color: var(--color-text-muted);
+}
+
+.banco-form__card {
+  padding: 1.25rem 1.5rem;
+  max-width: 36rem;
+}
+
+.banco-form__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.banco-form__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  max-width: 36rem;
+}
+
+.alert--error {
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+}

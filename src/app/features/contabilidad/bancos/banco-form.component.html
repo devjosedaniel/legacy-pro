@@ -1,0 +1,43 @@
+<div class="banco-form">
+  <header class="banco-form__header">
+    <a routerLink="/dashboard/contabilidad/bancos" class="banco-form__back">← Volver</a>
+    <div>
+      <h2>{{ pageTitle }}</h2>
+      <p>Estas cuentas se usan en abonos, cheques y transferencias.</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (isLoading()) {
+    <div class="panel banco-form__card"><p>Cargando banco...</p></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <section class="panel banco-form__card">
+        <div class="field" [class.field--error]="form.controls.nombre.touched && form.controls.nombre.invalid">
+          <label for="nombre">Banco *</label>
+          <input id="nombre" type="text" formControlName="nombre" placeholder="Pichincha, Guayaquil..." />
+        </div>
+        <div class="field" [class.field--error]="form.controls.cuenta.touched && form.controls.cuenta.invalid">
+          <label for="cuenta">Cuenta *</label>
+          <input id="cuenta" type="text" formControlName="cuenta" placeholder="Número de cuenta" />
+        </div>
+        @if (isEdit()) {
+          <label class="banco-form__estado">
+            <input type="checkbox" formControlName="estado" />
+            Activo
+          </label>
+        }
+      </section>
+
+      <footer class="banco-form__footer">
+        <a routerLink="/dashboard/contabilidad/bancos" class="btn btn--outline">Cancelar</a>
+        <button type="submit" class="btn btn--primary" [disabled]="isSaving()">
+          @if (isSaving()) { Guardando... } @else { Guardar }
+        </button>
+      </footer>
+    </form>
+  }
+</div>
