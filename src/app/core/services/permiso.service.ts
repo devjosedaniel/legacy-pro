@@ -14,6 +14,9 @@ export class PermisoService {
   can(slug: string): boolean {
     const pagina = this.findPagina(slug);
     if (!pagina) return false;
+    if (slug === 'ventas-resumen') {
+      return this.canPagina(pagina) || this.tieneOtraPaginaVentas();
+    }
     return this.canPagina(pagina);
   }
 
@@ -31,7 +34,9 @@ export class PermisoService {
       .sort((a, b) => (b.route?.length ?? 0) - (a.route?.length ?? 0));
 
     const pagina = matches[0];
-    return pagina ? this.canPagina(pagina) : this.isAdmin();
+    if (!pagina) return this.isAdmin();
+    if (pagina.slug === 'ventas-resumen') return this.can('ventas-resumen');
+    return this.canPagina(pagina);
   }
 
   firstAllowedRoute(): string {
@@ -61,6 +66,12 @@ export class PermisoService {
 
   private hasAnyFromModule(modulo: PermisoModulo): boolean {
     return modulo.paginas.some((pagina) => this.directorios().includes(pagina.id));
+  }
+
+  private tieneOtraPaginaVentas(): boolean {
+    const ventas = this.catalogo.find((modulo) => modulo.id === 'ventas');
+    if (!ventas) return false;
+    return ventas.paginas.some((pagina) => pagina.slug !== 'ventas-resumen' && this.canPagina(pagina));
   }
 
   private findPagina(slug: string): PermisoPagina | undefined {

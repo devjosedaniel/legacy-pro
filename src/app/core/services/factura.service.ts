@@ -7,6 +7,7 @@ import {
   ApiFacturaList,
   Factura,
   FacturaCreatePayload,
+  FacturaMesSerie,
   FacturaEstadisticas,
   FacturaListItem,
   mapFactura,
@@ -52,6 +53,31 @@ export class FacturaService {
       map((res) => mapFacturaEstadisticas(res ?? {})),
       catchError(() => of({ diaria: 0, mes: 0 })),
     );
+  }
+
+  serieMensual(): Observable<FacturaMesSerie[]> {
+    return this.http
+      .get<{
+        meses?: Array<{
+          clave?: string;
+          anio?: number | string;
+          mes?: number | string;
+          valor?: number | string;
+          cantidad?: number | string;
+        }>;
+      }>(`${this.baseUrl}/stats/serie`)
+      .pipe(
+        map((res) =>
+          (res.meses ?? []).map((item) => ({
+            clave: String(item.clave ?? ''),
+            anio: Number(item.anio ?? 0) || 0,
+            mes: Number(item.mes ?? 0) || 0,
+            valor: Number(item.valor ?? 0) || 0,
+            cantidad: Number(item.cantidad ?? 0) || 0,
+          })),
+        ),
+        catchError(() => of([] as FacturaMesSerie[])),
+      );
   }
 
   downloadExcel(params: {
