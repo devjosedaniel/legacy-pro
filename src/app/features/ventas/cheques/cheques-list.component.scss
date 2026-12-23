@@ -1,0 +1,94 @@
+@use '../ventas-page';
+
+.cheques-list__row {
+  cursor: pointer;
+
+  &:hover td {
+    background: var(--color-bg);
+  }
+}
+
+.cheques-list__row--vencido td {
+  background: #fef2f2;
+}
+
+.cheques-list__row--hoy td {
+  background: #fffbeb;
+}
+
+.cheques-list__avisos {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  @media (min-width: 768px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.cheques-list__aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  text-align: left;
+  cursor: pointer;
+
+  strong {
+    font-size: 0.95rem;
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+}
+
+.cheques-list__aviso--vencido {
+  border-color: #fecaca;
+  background: #fef2f2;
+}
+
+.cheques-list__aviso--hoy {
+  border-color: #fde68a;
+  background: #fffbeb;
+}
+
+.cheques-list__aviso--proximo {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+}
+
+.cheques-list__stat {
+  cursor: pointer;
+  text-align: left;
+
+  small {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
+  }
+}
+
+.badge--pendiente {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge--proceso {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}

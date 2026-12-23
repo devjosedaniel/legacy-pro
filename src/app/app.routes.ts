@@ -276,6 +276,12 @@ export const routes: Routes = [
         canActivate: [permisoGuard('facturas')],
       },
       {
+        path: 'ventas/facturas/:id/editar',
+        loadComponent: () =>
+          import('./features/ventas/facturas/factura-form.component').then((m) => m.FacturaFormComponent),
+        canActivate: [permisoGuard('facturas')],
+      },
+      {
         path: 'ventas/facturas/:id',
         loadComponent: () =>
           import('./features/ventas/facturas/factura-detail.component').then((m) => m.FacturaDetailComponent),
@@ -350,6 +356,30 @@ export const routes: Routes = [
             (m) => m.NotaCreditoDetailComponent,
           ),
         canActivate: [permisoGuard('notas-credito')],
+      },
+      {
+        path: 'ventas/cheques',
+        loadComponent: () =>
+          import('./features/ventas/cheques/cheques-list.component').then((m) => m.ChequesListComponent),
+        canActivate: [permisoGuard('cheques')],
+      },
+      {
+        path: 'ventas/cheques/nuevo',
+        loadComponent: () =>
+          import('./features/ventas/cheques/cheque-form.component').then((m) => m.ChequeFormComponent),
+        canActivate: [permisoGuard('cheques')],
+      },
+      {
+        path: 'ventas/cheques/:id/editar',
+        loadComponent: () =>
+          import('./features/ventas/cheques/cheque-form.component').then((m) => m.ChequeFormComponent),
+        canActivate: [permisoGuard('cheques')],
+      },
+      {
+        path: 'ventas/cheques/:id',
+        loadComponent: () =>
+          import('./features/ventas/cheques/cheque-detail.component').then((m) => m.ChequeDetailComponent),
+        canActivate: [permisoGuard('cheques')],
       },
       {
         path: 'produccion/guias-remision/:id',

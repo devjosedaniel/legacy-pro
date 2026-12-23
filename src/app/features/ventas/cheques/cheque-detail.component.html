@@ -1,0 +1,164 @@
+<div class="nc-detail">
+  <header class="nc-detail__header">
+    <a routerLink="/dashboard/ventas/cheques" class="nc-detail__back">← Volver</a>
+    <div>
+      <h2>Cheque {{ item()?.numero || '' }}</h2>
+      <p>{{ item()?.contraparte || 'Detalle del cheque' }}</p>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success" role="status">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel nc-detail__card"><p>Cargando cheque...</p></div>
+  } @else if (item(); as cheque) {
+    <div class="nc-detail__actions">
+      @if (cheque.estado === 'cartera') {
+        <a [routerLink]="['/dashboard/ventas/cheques', cheque.id, 'editar']" class="btn btn--outline btn--sm">Editar</a>
+        @if (cheque.tipo === 'recibido') {
+          <button type="button" class="btn btn--primary btn--sm" (click)="abrir('depositar')">Depositar</button>
+          <button type="button" class="btn btn--outline btn--sm" (click)="abrir('endosar')">Endosar</button>
+        }
+        <button type="button" class="btn btn--outline btn--sm" (click)="abrir('cobrar')">Marcar cobrado</button>
+        <button type="button" class="btn btn--outline btn--sm" (click)="abrir('protestar')">Protestar</button>
+        <button type="button" class="btn btn--outline btn--sm nc-detail__danger" (click)="abrir('anular')">Anular</button>
+      }
+      @if (cheque.estado === 'depositado') {
+        <button type="button" class="btn btn--primary btn--sm" (click)="abrir('cobrar')">Marcar cobrado</button>
+        <button type="button" class="btn btn--outline btn--sm" (click)="abrir('protestar')">Protestar</button>
+        <button type="button" class="btn btn--outline btn--sm" (click)="abrir('revertir')">Devolver a cartera</button>
+        <button type="button" class="btn btn--outline btn--sm nc-detail__danger" (click)="abrir('anular')">Anular</button>
+      }
+      @if (cheque.estado === 'protestado') {
+        <button type="button" class="btn btn--outline btn--sm" (click)="abrir('revertir')">Devolver a cartera</button>
+        <button type="button" class="btn btn--outline btn--sm nc-detail__danger" (click)="abrir('anular')">Anular</button>
+      }
+    </div>
+
+    @if (cheque.estado === 'cartera' && etiquetaAlertaCheque(cheque)) {
+      <div
+        class="cheque-detail__alerta"
+        [class.cheque-detail__alerta--vencido]="cheque.alerta === 'vencido'"
+        [class.cheque-detail__alerta--hoy]="cheque.alerta === 'hoy'"
+      >
+        {{ etiquetaAlertaCheque(cheque) }}.
+        @if (cheque.tipo === 'recibido') {
+          Conviene depositarlo en {{ cheque.bancoNombre || 'el banco de la empresa' }}.
+        } @else {
+          Conviene tener fondos en {{ cheque.bancoNombre || 'la cuenta de origen' }}.
+        }
+      </div>
+    }
+
+    @if (accion()) {
+      <section class="panel nc-detail__card">
+        <h3>{{ tituloAccion() }}</h3>
+        @if (accion() === 'depositar' || accion() === 'cobrar') {
+          <div class="field">
+            <label for="fecha-accion">Fecha</label>
+            <input id="fecha-accion" type="date" [ngModel]="fechaAccion()" (ngModelChange)="fechaAccion.set($event)" />
+          </div>
+        }
+        @if (accion() === 'depositar') {
+          <div class="field">
+            <label>Banco de depósito</label>
+            <app-search-select
+              [ngModel]="bancoDeposito()"
+              (ngModelChange)="bancoDeposito.set($event)"
+              [options]="bancoOptions()"
+              placeholder="Seleccionar banco"
+              emptyMessage="Sin bancos"
+            />
+          </div>
+        }
+        @if (accion() === 'endosar') {
+          <div class="field">
+            <label for="endoso">Endosar a *</label>
+            <input id="endoso" type="text" [ngModel]="beneficiarioEndoso()" (ngModelChange)="beneficiarioEndoso.set($event)" />
+          </div>
+        }
+        @if (accion() === 'protestar' || accion() === 'anular' || accion() === 'endosar') {
+          <div class="field">
+            <label for="motivo">{{ accion() === 'endosar' ? 'Observación' : 'Motivo *' }}</label>
+            <input id="motivo" type="text" [ngModel]="motivo()" (ngModelChange)="motivo.set($event)" />
+          </div>
+        }
+        @if (accion() === 'revertir') {
+          <p>El cheque vuelve a cartera y se limpian las fechas de depósito y cobro.</p>
+        }
+        <div class="nc-detail__actions">
+          <button type="button" class="btn btn--outline" (click)="cancelarAccion()">Cancelar</button>
+          <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="confirmar()">
+            {{ saving() ? 'Guardando…' : 'Confirmar' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <section class="panel nc-detail__card">
+      <div class="nc-detail__meta">
+        <div>
+          <span>Tipo</span>
+          <strong>{{ cheque.tipoLabel }}</strong>
+        </div>
+        <div>
+          <span>Estado</span>
+          <strong><span [class]="badgeClass(cheque)">{{ cheque.estadoLabel }}</span></strong>
+        </div>
+        <div>
+          <span>Valor</span>
+          <strong>{{ cheque.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+        </div>
+        <div>
+          <span>Banco emisor</span>
+          <strong>{{ cheque.bancoEmisor }}</strong>
+        </div>
+        <div>
+          <span>Emisión</span>
+          <strong>{{ formatFecha(cheque.fechaEmision) }}</strong>
+        </div>
+        <div>
+          <span>Fecha de cobro</span>
+          <strong>{{ formatFecha(cheque.fechaCobro) }}</strong>
+        </div>
+        <div>
+          <span>{{ cheque.tipo === 'recibido' ? 'Cliente / girador' : 'Proveedor / beneficiario' }}</span>
+          <strong>{{ cheque.contraparte || '—' }}</strong>
+        </div>
+        <div>
+          <span>{{ cheque.tipo === 'recibido' ? 'Banco de depósito' : 'Cuenta de origen' }}</span>
+          <strong>{{ cheque.bancoNombre || '—' }}@if (cheque.bancoCuenta) { · {{ cheque.bancoCuenta }} }</strong>
+        </div>
+        @if (cheque.fechaDeposito) {
+          <div>
+            <span>Depositado</span>
+            <strong>{{ formatFecha(cheque.fechaDeposito) }}</strong>
+          </div>
+        }
+        @if (cheque.fechaCobrado) {
+          <div>
+            <span>Cobrado</span>
+            <strong>{{ formatFecha(cheque.fechaCobrado) }}</strong>
+          </div>
+        }
+        @if (cheque.referencia) {
+          <div>
+            <span>Referencia</span>
+            <strong>{{ cheque.referencia }}</strong>
+          </div>
+        }
+      </div>
+      @if (cheque.observacion) {
+        <p class="nc-detail__hint">{{ cheque.observacion }}</p>
+      }
+      @if (cheque.motivoEstado) {
+        <p class="nc-detail__hint">{{ cheque.motivoEstado }}</p>
+      }
+    </section>
+  }
+</div>

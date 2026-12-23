@@ -1,7 +1,9 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { Cheque } from '../../core/models/cheque.model';
 import { AuthService } from '../../core/services/auth.service';
+import { ChequeService } from '../../core/services/cheque.service';
 import { InventarioDataService } from '../../core/services/inventario-data.service';
 import { PermisoService } from '../../core/services/permiso.service';
 
@@ -50,6 +52,7 @@ export class DashboardComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly dataService = inject(InventarioDataService);
   private readonly permisos = inject(PermisoService);
+  private readonly chequesApi = inject(ChequeService);
   private readonly router = inject(Router);
 
   protected readonly user = this.auth.user;
@@ -57,6 +60,9 @@ export class DashboardComponent implements OnInit {
   protected readonly isLoadingData = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly openGroupId = signal<string | null>('inventario');
+  protected readonly avisosOpen = signal(false);
+  protected readonly avisosCheques = signal<Cheque[]>([]);
+  protected readonly avisosCount = computed(() => this.avisosCheques().length);
   protected readonly pageHeader = signal<PageHeader>({
     module: 'Inventario',
     title: 'Resumen',
@@ -97,6 +103,7 @@ export class DashboardComponent implements OnInit {
         },
         { label: 'Cuentas por cobrar', icon: 'chart', route: '/dashboard/ventas/cxc', permiso: 'cxc' },
         { label: 'Abonos', icon: 'chart', route: '/dashboard/ventas/abonos', permiso: 'abonos' },
+        { label: 'Cheques', icon: 'chart', route: '/dashboard/ventas/cheques', permiso: 'cheques' },
         {
           label: 'Notas de crédito',
           icon: 'chart',
@@ -234,6 +241,8 @@ export class DashboardComponent implements OnInit {
       items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/cxc' });
     } else if (this.permisos.can('abonos')) {
       items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/abonos' });
+    } else if (this.permisos.can('cheques')) {
+      items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/cheques' });
     } else if (this.permisos.can('notas-credito')) {
       items.push({ label: 'Ventas', icon: 'sales', route: '/dashboard/ventas/notas-credito' });
     } else if (this.permisos.can('guias-pendientes-facturar')) {
@@ -269,17 +278,50 @@ export class DashboardComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.cargarAvisosCheques();
     this.applyRoute(this.router.url);
 
     this.router.events
       .pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe((event) => {
         this.applyRoute((event as NavigationEnd).urlAfterRedirects);
+        this.cargarAvisosCheques();
       });
   }
 
   protected toggleSidebar(): void {
     this.sidebarOpen.update((v) => !v);
+  }
+
+  protected toggleAvisos(): void {
+    this.avisosOpen.update((v) => !v);
+  }
+
+  protected cerrarAvisos(): void {
+    this.avisosOpen.set(false);
+  }
+
+  protected abrirCheque(cheque: Cheque): void {
+    this.avisosOpen.set(false);
+    void this.router.navigate(['/dashboard/ventas/cheques', cheque.id]);
+  }
+
+  protected irACheques(): void {
+    this.avisosOpen.set(false);
+    void this.router.navigate(['/dashboard/ventas/cheques']);
+  }
+
+  private cargarAvisosCheques(): void {
+    if (!this.permisos.can('cheques')) {
+      this.avisosCheques.set([]);
+      return;
+    }
+    this.chequesApi.avisos().subscribe({
+      next: (avisos) => {
+        this.avisosCheques.set([...avisos.vencidos, ...avisos.paraHoy, ...avisos.proximos]);
+      },
+      error: () => this.avisosCheques.set([]),
+    });
   }
 
   protected closeSidebar(): void {
@@ -552,6 +594,22 @@ export class DashboardComponent implements OnInit {
     }
     if (path.startsWith('/dashboard/ventas/abonos')) {
       this.pageHeader.set({ module: 'Ventas', title: 'Abonos' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/cheques/nuevo')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Nuevo cheque' });
+      return;
+    }
+    if (path.includes('/editar') && path.startsWith('/dashboard/ventas/cheques/')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Editar cheque' });
+      return;
+    }
+    if (path.match(/^\/dashboard\/ventas\/cheques\/\d+/)) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Cheque' });
+      return;
+    }
+    if (path.startsWith('/dashboard/ventas/cheques')) {
+      this.pageHeader.set({ module: 'Ventas', title: 'Cheques' });
       return;
     }
     if (path.startsWith('/dashboard/ventas/notas-credito/nueva')) {

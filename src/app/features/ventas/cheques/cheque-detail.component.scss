@@ -1,0 +1,34 @@
+@use '../../../shared/styles/forms';
+@use '../abonos/abono-detail.component.scss';
+
+.cheque-detail__alerta {
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+}
+
+.cheque-detail__alerta--hoy {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.cheque-detail__alerta--vencido {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.badge--anulado {
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+}
+
+.field {
+  margin-bottom: 0.85rem;
+}

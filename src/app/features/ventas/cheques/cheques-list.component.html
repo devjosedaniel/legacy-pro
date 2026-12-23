@@ -1,0 +1,169 @@
+<div class="ventas-page">
+  <header class="ventas-page__header">
+    <div>
+      <h2>Cheques</h2>
+      <p>Control de cheques recibidos y emitidos, con avisos de depósito y cobro.</p>
+    </div>
+    <div class="ventas-page__header-actions">
+      <a routerLink="/dashboard/ventas/cheques/nuevo" class="btn btn--primary">+ Nuevo cheque</a>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success" role="status">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (hayAvisos()) {
+    <section class="cheques-list__avisos">
+      @if (avisos()!.vencidos.length) {
+        <button type="button" class="cheques-list__aviso cheques-list__aviso--vencido" (click)="filtrarAlerta('vencido')">
+          <strong>{{ avisos()!.resumen.vencidos.cantidad }} vencido{{ avisos()!.resumen.vencidos.cantidad === 1 ? '' : 's' }}</strong>
+          <span>{{ avisos()!.resumen.vencidos.valor | currency: 'USD' : 'symbol' : '1.2-2' }} · ya se podían depositar o cobrar</span>
+        </button>
+      }
+      @if (avisos()!.paraHoy.length) {
+        <button type="button" class="cheques-list__aviso cheques-list__aviso--hoy" (click)="filtrarAlerta('hoy')">
+          <strong>{{ avisos()!.resumen.hoy.cantidad }} para hoy</strong>
+          <span>{{ avisos()!.resumen.hoy.valor | currency: 'USD' : 'symbol' : '1.2-2' }} · depositar recibidos o cubrir emitidos</span>
+        </button>
+      }
+      @if (avisos()!.proximos.length) {
+        <button type="button" class="cheques-list__aviso cheques-list__aviso--proximo" (click)="filtrarAlerta('proximo')">
+          <strong>{{ avisos()!.resumen.proximos7.cantidad }} en 7 días</strong>
+          <span>{{ avisos()!.resumen.proximos7.valor | currency: 'USD' : 'symbol' : '1.2-2' }} · próximos cobros</span>
+        </button>
+      }
+    </section>
+  }
+
+  <section class="ventas-page__stats">
+    <button type="button" class="ventas-page__stat cheques-list__stat" (click)="onEstado('cartera')">
+      <span>En cartera</span>
+      <strong>{{ resumen().cartera.cantidad }}</strong>
+      <small>{{ resumen().cartera.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</small>
+    </button>
+    <button type="button" class="ventas-page__stat cheques-list__stat" (click)="filtrarAlerta('hoy')">
+      <span>Para hoy</span>
+      <strong>{{ resumen().hoy.cantidad }}</strong>
+      <small>{{ resumen().hoy.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</small>
+    </button>
+    <button type="button" class="ventas-page__stat cheques-list__stat" (click)="filtrarAlerta('vencido')">
+      <span>Vencidos</span>
+      <strong>{{ resumen().vencidos.cantidad }}</strong>
+      <small>{{ resumen().vencidos.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</small>
+    </button>
+    <button type="button" class="ventas-page__stat cheques-list__stat" (click)="onEstado('depositado')">
+      <span>Depositados</span>
+      <strong>{{ resumen().depositados.cantidad }}</strong>
+      <small>{{ resumen().depositados.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</small>
+    </button>
+  </section>
+
+  <section class="ventas-page__filters panel">
+    <div class="field field--inline ventas-page__search">
+      <label for="buscar-cheque">Buscar</label>
+      <input
+        id="buscar-cheque"
+        type="search"
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+        (keyup.enter)="buscar()"
+        placeholder="Número, banco, girador o referencia"
+      />
+    </div>
+    <div class="field field--inline ventas-page__filter">
+      <label>Cliente</label>
+      <app-search-select
+        [formControl]="clienteFilterControl"
+        [options]="clienteOptions()"
+        placeholder="Todos los clientes"
+        emptyMessage="Sin clientes con ese criterio"
+      />
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="tipo-cheque">Tipo</label>
+      <select id="tipo-cheque" [value]="tipoFilter()" (change)="onTipo($any($event.target).value)">
+        @for (tipo of tipos; track tipo.id) {
+          <option [value]="tipo.id">{{ tipo.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="estado-cheque">Estado</label>
+      <select id="estado-cheque" [value]="estadoFilter()" (change)="onEstado($any($event.target).value)">
+        @for (estado of estados; track estado.id) {
+          <option [value]="estado.id">{{ estado.nombre }}</option>
+        }
+      </select>
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="desde-cheque">Cobro desde</label>
+      <input id="desde-cheque" type="date" [value]="fechaDesde()" (change)="onFechaDesde($any($event.target).value)" />
+    </div>
+    <div class="field field--inline ventas-page__filter ventas-page__filter--sm">
+      <label for="hasta-cheque">Cobro hasta</label>
+      <input id="hasta-cheque" type="date" [value]="fechaHasta()" (change)="onFechaHasta($any($event.target).value)" />
+    </div>
+    <button type="button" class="btn btn--outline" (click)="buscar()">Buscar</button>
+    <button type="button" class="btn btn--outline" (click)="reset()">Limpiar</button>
+  </section>
+
+  @if (loading()) {
+    <div class="ventas-page__empty panel"><p>Cargando cheques...</p></div>
+  } @else if (items().length === 0) {
+    <div class="ventas-page__empty panel">
+      <h3>No hay cheques</h3>
+      <p>Registra un cheque recibido o emitido para empezar a controlar depósitos y cobros.</p>
+    </div>
+  } @else {
+    <div class="ventas-page__table-wrap panel">
+      <table class="ventas-page__table">
+        <thead>
+          <tr>
+            <th>Cobro</th>
+            <th>Número</th>
+            <th>Contraparte</th>
+            <th>Banco</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>Valor</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr [class]="rowClass(item)" (click)="abrir(item)">
+              <td data-label="Cobro">
+                {{ formatFecha(item.fechaCobro) }}
+                @if (etiquetaAlertaCheque(item)) {
+                  <span class="ventas-page__muted">{{ etiquetaAlertaCheque(item) }}</span>
+                }
+              </td>
+              <td data-label="Número"><strong>{{ item.numero }}</strong></td>
+              <td data-label="Contraparte">{{ item.contraparte || '—' }}</td>
+              <td data-label="Banco">{{ item.bancoEmisor }}</td>
+              <td data-label="Tipo">{{ item.tipoLabel }}</td>
+              <td data-label="Estado">
+                <span [class]="badgeClass(item)">{{ item.estadoLabel }}</span>
+              </td>
+              <td data-label="Valor">{{ item.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td class="ventas-page__actions" data-label="">
+                <a [routerLink]="['/dashboard/ventas/cheques', item.id]" class="btn btn--outline btn--sm" (click)="$event.stopPropagation()">Ver</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination
+      [page]="page()"
+      [pageSize]="pageSize"
+      [total]="total()"
+      itemLabel="cheques"
+      (pageChange)="onPageChange($event)"
+    />
+  }
+</div>

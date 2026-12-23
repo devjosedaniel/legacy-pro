@@ -133,6 +133,13 @@ export const PERMISO_MODULOS: PermisoModulo[] = [
         route: '/dashboard/ventas/notas-credito',
         available: true,
       },
+      {
+        id: 722,
+        slug: 'cheques',
+        nombre: 'Cheques',
+        route: '/dashboard/ventas/cheques',
+        available: true,
+      },
     ],
   },
   {

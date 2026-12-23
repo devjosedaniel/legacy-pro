@@ -5,6 +5,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { CategoryService } from '../../../core/services/category.service';
 import { MovementService } from '../../../core/services/movement.service';
 import { ProductService } from '../../../core/services/product.service';
+import { hoyLocal, parseFecha } from '../../../core/utils/fecha.util';
 
 interface StatCard {
   label: string;
@@ -48,7 +49,7 @@ export class DashboardHomeComponent implements OnInit {
 
   protected readonly user = this.auth.user;
 
-  protected readonly todayKey = new Date().toISOString().split('T')[0];
+  protected readonly todayKey = hoyLocal();
   protected readonly movimientosHoy = signal(0);
   protected readonly entradasHoy = signal(0);
   protected readonly salidasHoy = signal(0);
@@ -195,7 +196,7 @@ export class DashboardHomeComponent implements OnInit {
   }
 
   private formatRelativeTime(iso: string): string {
-    const date = new Date(iso);
+    const date = parseFecha(iso) ?? new Date(iso);
     const diffMs = Date.now() - date.getTime();
     const diffMin = Math.floor(diffMs / 60000);
 

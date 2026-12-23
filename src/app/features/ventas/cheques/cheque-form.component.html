@@ -1,0 +1,113 @@
+<div class="nc-form">
+  <header class="nc-form__header">
+    <a routerLink="/dashboard/ventas/cheques" class="nc-form__back">← Volver</a>
+    <div>
+      <h2>{{ esEdicion() ? 'Editar cheque' : 'Nuevo cheque' }}</h2>
+      <p>La fecha de cobro dispara el aviso para depositar un recibido o cubrir un emitido.</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel nc-form__card"><p>Cargando cheque...</p></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <section class="panel nc-form__card">
+        <h3>Datos del cheque</h3>
+        <div class="field-row">
+          <div class="field">
+            <label for="tipo">Tipo *</label>
+            <select id="tipo" formControlName="tipo">
+              <option value="recibido">Recibido de cliente</option>
+              <option value="emitido">Emitido a proveedor</option>
+            </select>
+          </div>
+          <div class="field" [class.field--error]="form.controls.numero.invalid && form.controls.numero.touched">
+            <label for="numero">Número *</label>
+            <input id="numero" type="text" formControlName="numero" />
+          </div>
+          <div class="field" [class.field--error]="form.controls.bancoEmisor.invalid && form.controls.bancoEmisor.touched">
+            <label for="bancoEmisor">Banco emisor *</label>
+            <input id="bancoEmisor" type="text" formControlName="bancoEmisor" placeholder="Pichincha, Guayaquil..." />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field" [class.field--error]="form.controls.valor.invalid && form.controls.valor.touched">
+            <label for="valor">Valor *</label>
+            <input id="valor" type="number" min="0.01" step="0.01" formControlName="valor" />
+          </div>
+          <div class="field">
+            <label for="fechaEmision">Fecha de emisión *</label>
+            <input id="fechaEmision" type="date" formControlName="fechaEmision" />
+          </div>
+          <div class="field">
+            <label for="fechaCobro">Fecha de cobro / depósito *</label>
+            <input id="fechaCobro" type="date" formControlName="fechaCobro" />
+          </div>
+        </div>
+      </section>
+
+      <section class="panel nc-form__card">
+        <h3>{{ esRecibido() ? 'Origen' : 'Destino' }}</h3>
+        @if (esRecibido()) {
+          <div class="field">
+            <label>Cliente</label>
+            <app-search-select
+              formControlName="clienteId"
+              [options]="clienteOptions()"
+              placeholder="Seleccionar cliente"
+              emptyMessage="Sin clientes"
+            />
+          </div>
+          <div class="field">
+            <label for="girador">Girador</label>
+            <input id="girador" type="text" formControlName="girador" placeholder="Si no es el cliente" />
+          </div>
+        } @else {
+          <div class="field">
+            <label>Proveedor</label>
+            <app-search-select
+              formControlName="proveedorId"
+              [options]="proveedorOptions()"
+              placeholder="Seleccionar proveedor"
+              emptyMessage="Sin proveedores"
+            />
+          </div>
+          <div class="field">
+            <label for="beneficiario">Beneficiario</label>
+            <input id="beneficiario" type="text" formControlName="beneficiario" />
+          </div>
+        }
+        <div class="field">
+          <label>{{ esRecibido() ? 'Banco donde se depositará' : 'Cuenta de origen' }}</label>
+          <app-search-select
+            formControlName="bancoId"
+            [options]="bancoOptions()"
+            placeholder="Opcional"
+            emptyMessage="Sin bancos"
+          />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="referencia">Referencia</label>
+            <input id="referencia" type="text" formControlName="referencia" placeholder="Factura, abono u orden" />
+          </div>
+          <div class="field">
+            <label for="observacion">Observación</label>
+            <input id="observacion" type="text" formControlName="observacion" />
+          </div>
+        </div>
+      </section>
+
+      <div class="nc-form__footer">
+        <a routerLink="/dashboard/ventas/cheques" class="btn btn--outline">Cancelar</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : esEdicion() ? 'Guardar cambios' : 'Registrar cheque' }}
+        </button>
+      </div>
+    </form>
+  }
+</div>

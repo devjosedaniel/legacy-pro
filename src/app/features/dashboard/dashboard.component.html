@@ -106,14 +106,58 @@
       </div>
 
       <div class="dashboard__header-actions">
-        <button class="dashboard__notification" aria-label="Notificaciones">
-          <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20">
-            <path
-              d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"
-            />
-          </svg>
-          <span class="dashboard__notification-dot"></span>
-        </button>
+        <div class="dashboard__avisos">
+          <button
+            class="dashboard__notification"
+            type="button"
+            aria-label="Avisos de cheques"
+            (click)="toggleAvisos()"
+          >
+            <svg viewBox="0 0 20 20" fill="currentColor" width="20" height="20">
+              <path
+                d="M10 2a6 6 0 00-6 6v3.586l-.707.707A1 1 0 004 14h12a1 1 0 00.707-1.707L16 11.586V8a6 6 0 00-6-6zM10 18a3 3 0 01-3-3h6a3 3 0 01-3 3z"
+              />
+            </svg>
+            @if (avisosCount() > 0) {
+              <span class="dashboard__notification-count">{{ avisosCount() }}</span>
+            }
+          </button>
+          @if (avisosOpen()) {
+            <div class="dashboard__avisos-panel" role="dialog" aria-label="Avisos de depósito">
+              <div class="dashboard__avisos-head">
+                <strong>Cheques por depositar o cubrir</strong>
+                <button type="button" class="dashboard__avisos-close" (click)="cerrarAvisos()">Cerrar</button>
+              </div>
+              @if (avisosCheques().length === 0) {
+                <p class="dashboard__avisos-empty">No hay cheques vencidos ni próximos a cobro.</p>
+              } @else {
+                <ul>
+                  @for (cheque of avisosCheques(); track cheque.id) {
+                    <li>
+                      <button type="button" (click)="abrirCheque(cheque)">
+                        <span>
+                          <strong>{{ cheque.numero }}</strong>
+                          · {{ cheque.contraparte || cheque.bancoEmisor }}
+                        </span>
+                        <small>
+                          {{ cheque.tipoLabel }} ·
+                          @if (cheque.alerta === 'vencido') {
+                            vencido
+                          } @else if (cheque.alerta === 'hoy') {
+                            hoy
+                          } @else {
+                            {{ cheque.fechaCobro }}
+                          }
+                        </small>
+                      </button>
+                    </li>
+                  }
+                </ul>
+                <button type="button" class="dashboard__avisos-all" (click)="irACheques()">Ver todos los cheques</button>
+              }
+            </div>
+          }
+        </div>
         <div class="dashboard__header-avatar">{{ user()?.avatar }}</div>
       </div>
     </header>
