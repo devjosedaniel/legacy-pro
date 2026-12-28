@@ -85,6 +85,7 @@ export interface ApiMovimiento {
   stock_consignacion_despues?: number | null;
   stock_cliente_despues?: number | null;
   material_kardex?: 'plancha' | 'retazo' | null;
+  grupo_produccion?: { id: number } | null;
 }
 
 export interface ApiPerfil {

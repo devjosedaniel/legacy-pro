@@ -12,6 +12,7 @@ import { Perfil } from '../models/perfil.model';
 import { SistemaUsuario, UsuarioRol } from '../models/usuario.model';
 import { User } from '../models/user.model';
 import { parseDirectorios } from './directorios.util';
+import { fechaParaInput } from './fecha.util';
 import {
   ApiCategoria,
   ApiLoteStock,
@@ -164,8 +165,8 @@ export function mapLote(api: ApiLoteStock): LoteStock {
   return {
     productId: api.productId,
     numeroLote: api.numeroLote,
-    fechaIngreso: api.fechaIngreso,
-    fechaExpiracion: api.fechaExpiracion,
+    fechaIngreso: fechaParaInput(api.fechaIngreso) || api.fechaIngreso,
+    fechaExpiracion: api.fechaExpiracion ? fechaParaInput(api.fechaExpiracion) || undefined : undefined,
     stockTipo: api.stockTipo,
     proveedor: api.proveedor,
     proveedorId: api.proveedorId ?? undefined,
@@ -213,8 +214,8 @@ export function mapMovimiento(api: ApiMovimiento): Movement {
       undefined,
     proveedorId: api.proveedor_id != null ? String(api.proveedor_id) : undefined,
     numeroLote: api.numero_lote,
-    fechaIngreso: (api.fecha_ingreso ?? api.created_at).split('T')[0],
-    fechaExpiracion: api.fecha_expiracion ?? undefined,
+    fechaIngreso: fechaParaInput(api.fecha_ingreso ?? api.created_at),
+    fechaExpiracion: api.fecha_expiracion ? fechaParaInput(api.fecha_expiracion) || undefined : undefined,
     documentoRef: api.documento_ref ?? undefined,
     motivo: api.motivo ?? undefined,
     clienteTrabajo: api.cliente_trabajo ?? undefined,
@@ -226,6 +227,10 @@ export function mapMovimiento(api: ApiMovimiento): Movement {
     stockConsignacionDespues: api.stock_consignacion_despues ?? undefined,
     stockClienteDespues: api.stock_cliente_despues ?? undefined,
     materialKardex: api.material_kardex ?? undefined,
+    productNombre: api.producto?.nombre,
+    productAncho: api.producto?.ancho != null ? Number(api.producto.ancho) : undefined,
+    productAlto: api.producto?.alto != null ? Number(api.producto.alto) : undefined,
+    produccionGrupoId: api.grupo_produccion?.id != null ? String(api.grupo_produccion.id) : undefined,
     retazosOrigen: api.retazos_origen?.map((retazo) => ({
       id: String(retazo.id),
       codigo: retazo.codigo,

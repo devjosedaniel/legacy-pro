@@ -18,8 +18,11 @@ import {
 import { ConsumoConsignacionResumen, MovementService } from '../../../core/services/movement.service';
 import { ReporteService } from '../../../core/services/reporte.service';
 import { CategoryService } from '../../../core/services/category.service';
+import { PermisoService } from '../../../core/services/permiso.service';
 import { ProductService } from '../../../core/services/product.service';
+import { formatMedidasCm, formatStickybackMedidas } from '../../../core/utils/dimensions.util';
 import { formatMovimientoStockOrigen } from '../../../core/utils/stock-tipo.util';
+import { formatFecha as formatearFecha, formatHora } from '../../../core/utils/fecha.util';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import {
@@ -72,6 +75,7 @@ export class MovimientosListComponent implements OnInit {
   private readonly reporteService = inject(ReporteService);
   private readonly productService = inject(ProductService);
   private readonly categoryService = inject(CategoryService);
+  private readonly permisos = inject(PermisoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly reload$ = new Subject<void>();
   protected readonly productFilterControl = new FormControl('', { nonNullable: true });
@@ -229,22 +233,41 @@ export class MovimientosListComponent implements OnInit {
   }
 
   protected getProductName(movement: Movement): string {
-    return this.productService.getById(movement.productId)?.nombre ?? '—';
+    return (
+      movement.productNombre ??
+      this.productService.getById(movement.productId)?.nombre ??
+      '—'
+    );
+  }
+
+  protected getProductMedidas(movement: Movement): string | null {
+    const product = this.productService.getById(movement.productId);
+    const ancho = movement.productAncho ?? product?.plancha?.medidas.ancho ?? product?.stickyback?.medidas.ancho ?? product?.flexoback?.medidas.ancho;
+    const alto = movement.productAlto ?? product?.plancha?.medidas.alto ?? product?.stickyback?.medidas.largo ?? product?.flexoback?.medidas.largo;
+    if (ancho == null || alto == null || !Number.isFinite(ancho) || !Number.isFinite(alto)) {
+      return null;
+    }
+
+    const slug = movement.categorySlug || product?.categorySlug;
+    if (slug === 'stickyback' || slug === 'flexoback') {
+      return formatStickybackMedidas(ancho, alto);
+    }
+    if (slug === 'planchas' || product?.plancha) {
+      return formatMedidasCm(ancho, alto);
+    }
+    return formatMedidasCm(ancho, alto);
+  }
+
+  protected canVerGrupo(): boolean {
+    return this.permisos.can('produccion-grupos');
   }
 
   protected formatDate(iso: string): string {
-    return new Date(iso).toLocaleDateString('es-ES', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
+    return formatearFecha(iso, 'corta');
   }
 
   protected formatTime(iso: string): string {
-    return new Date(iso).toLocaleTimeString('es-ES', {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    return formatHora(iso);
   }
 
   protected clearFilters(): void {

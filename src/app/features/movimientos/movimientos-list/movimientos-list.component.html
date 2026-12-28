@@ -319,6 +319,8 @@
 
             <th>Producto</th>
 
+            <th>Grupo</th>
+
             <th>Lote</th>
 
             <th>Cant.</th>
@@ -421,9 +423,27 @@
               </td>
 
               <td class="movimientos__product" data-label="Producto">
+                <span class="movimientos__product-name">{{ getProductName(m) }}</span>
+                @if (getProductMedidas(m); as medidas) {
+                  <span class="movimientos__product-medidas">{{ medidas }}</span>
+                }
+              </td>
 
-                {{ getProductName(m) }}
-
+              <td data-label="Grupo">
+                @if (m.produccionGrupoId) {
+                  @if (canVerGrupo()) {
+                    <a
+                      [routerLink]="['/dashboard/produccion/grupos', m.produccionGrupoId]"
+                      class="movimientos__grupo-link"
+                    >
+                      #{{ m.produccionGrupoId }}
+                    </a>
+                  } @else {
+                    <span>#{{ m.produccionGrupoId }}</span>
+                  }
+                } @else {
+                  —
+                }
               </td>
 
               <td data-label="Lote">

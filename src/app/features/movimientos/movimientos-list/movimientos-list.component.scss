@@ -312,10 +312,31 @@
 .movimientos__expiracion { display: block; font-size: 0.7rem; color: var(--color-text-light); }
 
 .movimientos__product {
-  max-width: 200px;
+  max-width: 220px;
+}
+
+.movimientos__product-name {
+  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.movimientos__product-medidas {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.movimientos__grupo-link {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .movimientos__qty {

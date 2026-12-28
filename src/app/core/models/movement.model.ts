@@ -49,6 +49,10 @@ export interface Movement {
   stockConsignacionDespues?: number | null;
   stockClienteDespues?: number | null;
   materialKardex?: 'plancha' | 'retazo' | null;
+  productNombre?: string;
+  productAncho?: number;
+  productAlto?: number;
+  produccionGrupoId?: string;
   retazosOrigen?: {
     id: string;
     codigo: string;
