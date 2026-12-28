@@ -16,11 +16,14 @@ import { ProductService } from '../../../core/services/product.service';
 import { RetazoService } from '../../../core/services/retazo.service';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import { formatMedidasCm, formatStickybackMedidas } from '../../../core/utils/dimensions.util';
+import { formatFecha as formatearFecha } from '../../../core/utils/fecha.util';
 import { formatMovimientoMaterialLabel, resolveMovimientoMaterial } from '../../../core/utils/movimiento-material.util';
 import { formatMovimientoStockOrigen } from '../../../core/utils/stock-tipo.util';
 import { ConsumoConsignacionResumen } from '../../../core/services/movement.service';
 
 const PAGE_SIZE = 15;
+
+type ProductoDetailTab = 'kardex' | 'retazos';
 
 @Component({
   selector: 'app-producto-detail',
@@ -42,6 +45,7 @@ export class ProductoDetailComponent implements OnInit {
   protected readonly pageSize = PAGE_SIZE;
 
   protected readonly product = signal<Product | null>(null);
+  protected readonly activeTab = signal<ProductoDetailTab>('kardex');
   protected readonly retazos = signal<Retazo[]>([]);
   protected readonly movements = signal<Movement[]>([]);
   protected readonly retazosTotal = signal(0);
@@ -138,14 +142,12 @@ export class ProductoDetailComponent implements OnInit {
     return String(mov.stockTotalDespues);
   }
 
-  protected formatDate(iso: string): string {
-    return new Date(iso).toLocaleString('es-ES', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+  protected formatFecha(iso?: string | null): string {
+    return formatearFecha(iso);
+  }
+
+  protected formatDate(iso?: string | null): string {
+    return formatearFecha(iso, 'corta-hora');
   }
 
   protected onRetazoFilterChange(value: string): void {

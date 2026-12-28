@@ -88,8 +88,8 @@
                 <td data-label="Tipo">{{ loteTipoLabel(lote.stockTipo) }}</td>
                 <td data-label="Proveedor">{{ lote.proveedor ?? '—' }}</td>
                 <td data-label="Cantidad">{{ lote.cantidad }}</td>
-                <td data-label="Ingreso">{{ lote.fechaIngreso }}</td>
-                <td data-label="Expiración">{{ lote.fechaExpiracion ?? '—' }}</td>
+                <td data-label="Ingreso">{{ formatFecha(lote.fechaIngreso) }}</td>
+                <td data-label="Expiración">{{ formatFecha(lote.fechaExpiracion) }}</td>
               </tr>
             }
           </tbody>
@@ -101,7 +101,40 @@
     </section>
 
     @if (isPlanchas(p)) {
-    <section class="panel producto-detail__section">
+    <div class="producto-detail__tabs" role="tablist" aria-label="Detalle del producto">
+      <button
+        type="button"
+        role="tab"
+        id="tab-kardex"
+        class="producto-detail__tab"
+        [class.producto-detail__tab--active]="activeTab() === 'kardex'"
+        [attr.aria-selected]="activeTab() === 'kardex'"
+        aria-controls="panel-kardex"
+        (click)="activeTab.set('kardex')"
+      >
+        Kardex — movimientos
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-retazos"
+        class="producto-detail__tab"
+        [class.producto-detail__tab--active]="activeTab() === 'retazos'"
+        [attr.aria-selected]="activeTab() === 'retazos'"
+        aria-controls="panel-retazos"
+        (click)="activeTab.set('retazos')"
+      >
+        Retazos
+      </button>
+    </div>
+
+    <section
+      id="panel-retazos"
+      class="panel producto-detail__section"
+      role="tabpanel"
+      aria-labelledby="tab-retazos"
+      [hidden]="activeTab() !== 'retazos'"
+    >
       <header class="producto-detail__section-header">
         <h3>Retazos</h3>
         <select [value]="retazoFilter()" (change)="onRetazoFilterChange($any($event.target).value)">
@@ -193,7 +226,13 @@
     </section>
     }
 
-    <section class="panel producto-detail__section">
+    <section
+      id="panel-kardex"
+      class="panel producto-detail__section"
+      [attr.role]="isPlanchas(p) ? 'tabpanel' : null"
+      [attr.aria-labelledby]="isPlanchas(p) ? 'tab-kardex' : null"
+      [hidden]="isPlanchas(p) && activeTab() !== 'kardex'"
+    >
       <header class="producto-detail__section-header">
         <h3>Kardex — movimientos</h3>
         <a routerLink="/dashboard/movimientos/nuevo" class="btn btn--outline btn--sm">+ Movimiento</a>
