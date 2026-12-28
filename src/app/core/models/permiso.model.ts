@@ -95,6 +95,7 @@ export const PERMISO_MODULOS: PermisoModulo[] = [
     nombre: 'Ventas',
     icon: 'sales',
     paginas: [
+      { id: 723, slug: 'ventas-resumen', nombre: 'Resumen', route: '/dashboard/ventas/resumen', available: true },
       { id: 300, slug: 'cotizaciones', nombre: 'Cotizaciones', route: '/dashboard/ventas/cotizaciones', available: true },
       { id: 301, slug: 'clientes', nombre: 'Clientes', route: '/dashboard/ventas/clientes', available: true },
       { id: 302, slug: 'facturas', nombre: 'Facturas', route: '/dashboard/ventas/facturas', available: true },
@@ -175,6 +176,20 @@ export const PERMISO_MODULOS: PermisoModulo[] = [
         route: '/dashboard/compras/importaciones',
         available: true,
       },
+      {
+        id: 725,
+        slug: 'compras-facturas',
+        nombre: 'Facturas de compra',
+        route: '/dashboard/compras/facturas',
+        available: true,
+      },
+      {
+        id: 726,
+        slug: 'compras-cxp',
+        nombre: 'Cuentas por pagar',
+        route: '/dashboard/compras/cxp',
+        available: true,
+      },
     ],
   },
   {
@@ -194,6 +209,13 @@ export const PERMISO_MODULOS: PermisoModulo[] = [
         slug: 'sri-emision-config',
         nombre: 'Emisión SRI',
         route: '/dashboard/contabilidad/emision',
+        available: true,
+      },
+      {
+        id: 724,
+        slug: 'bancos',
+        nombre: 'Bancos',
+        route: '/dashboard/contabilidad/bancos',
         available: true,
       },
     ],

@@ -180,6 +180,18 @@ export class DashboardComponent implements OnInit {
           route: '/dashboard/compras/importaciones',
           permiso: 'compras-importaciones',
         },
+        {
+          label: 'Facturas de compra',
+          icon: 'purchase',
+          route: '/dashboard/compras/facturas',
+          permiso: 'compras-facturas',
+        },
+        {
+          label: 'Cuentas por pagar',
+          icon: 'chart',
+          route: '/dashboard/compras/cxp',
+          permiso: 'compras-cxp',
+        },
       ],
     },
     {
@@ -683,6 +695,26 @@ export class DashboardComponent implements OnInit {
     }
     if (path.startsWith('/dashboard/compras/importaciones')) {
       this.pageHeader.set({ module: 'Compras', title: 'Importaciones' });
+      return;
+    }
+    if (path.startsWith('/dashboard/compras/facturas/nueva')) {
+      this.pageHeader.set({ module: 'Compras', title: 'Registrar factura de compra' });
+      return;
+    }
+    if (path.match(/^\/dashboard\/compras\/facturas\/\d+/)) {
+      this.pageHeader.set({ module: 'Compras', title: 'Factura de compra' });
+      return;
+    }
+    if (path.startsWith('/dashboard/compras/facturas')) {
+      this.pageHeader.set({ module: 'Compras', title: 'Facturas de compra' });
+      return;
+    }
+    if (path.match(/^\/dashboard\/compras\/cxp\/\d+/)) {
+      this.pageHeader.set({ module: 'Compras', title: 'Cuenta por pagar' });
+      return;
+    }
+    if (path.startsWith('/dashboard/compras/cxp')) {
+      this.pageHeader.set({ module: 'Compras', title: 'Cuentas por pagar' });
       return;
     }
     if (path.startsWith('/dashboard/compras/transferencias/nueva')) {

@@ -1,0 +1,66 @@
+<div class="factura-compra-detail">
+  <header class="factura-compra-detail__header">
+    <a routerLink="/dashboard/compras/facturas" class="factura-compra-detail__back">← Facturas de compra</a>
+    <div>
+      <h2>{{ item()?.numero || 'Factura de compra' }}</h2>
+      <p>{{ item()?.proveedorNombre }}</p>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel factura-compra-detail__card"><p>Cargando factura...</p></div>
+  } @else if (item(); as factura) {
+    <div class="factura-compra-detail__actions">
+      @if (factura.cuentaId) {
+        <a [routerLink]="['/dashboard/compras/cxp', factura.cuentaId]" class="btn btn--primary btn--sm">Ver cuenta por pagar</a>
+      }
+      @if (factura.activa) {
+        <button type="button" class="btn btn--outline btn--sm" [disabled]="anulando()" (click)="anular()">
+          {{ anulando() ? 'Anulando...' : 'Anular' }}
+        </button>
+      }
+    </div>
+
+    <section class="panel factura-compra-detail__card">
+      <div class="factura-compra-detail__meta">
+        <div><span>Fecha</span><strong>{{ formatFecha(factura.fecha) }}</strong></div>
+        <div><span>Vence</span><strong>{{ formatFecha(factura.vence) }}</strong></div>
+        <div><span>Subtotal</span><strong>{{ factura.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
+        <div><span>IVA</span><strong>{{ factura.iva | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
+        <div><span>Total</span><strong>{{ factura.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
+        <div><span>Saldo</span><strong>{{ factura.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
+        <div><span>Cuenta</span><strong>{{ factura.activa ? factura.estadoCuenta || 'Pendiente' : 'Anulada' }}</strong></div>
+      </div>
+      @if (factura.observacion) {
+        <p>{{ factura.observacion }}</p>
+      }
+    </section>
+
+    @if (factura.detalles.length) {
+      <section class="panel factura-compra-detail__card">
+        <h3>Detalle</h3>
+        <table>
+          <thead>
+            <tr><th>Descripción</th><th>Cantidad</th><th>Subtotal</th></tr>
+          </thead>
+          <tbody>
+            @for (linea of factura.detalles; track $index) {
+              <tr>
+                <td>{{ linea.descripcion }}</td>
+                <td>{{ linea.cantidad ?? '—' }}</td>
+                <td>{{ linea.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    }
+  }
+</div>

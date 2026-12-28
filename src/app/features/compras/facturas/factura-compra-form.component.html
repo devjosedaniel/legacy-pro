@@ -1,0 +1,103 @@
+<div class="factura-compra-form">
+  <header class="factura-compra-form__header">
+    <a routerLink="/dashboard/compras/facturas" class="factura-compra-form__back">← Facturas de compra</a>
+    <div>
+      <h2>Registrar factura de compra</h2>
+      <p>
+        @if (sriId()) {
+          Se toma del comprobante recibido. Al guardar se crea la cuenta por pagar.
+        } @else {
+          Úsala cuando el proveedor no emitió factura electrónica.
+        }
+      </p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel factura-compra-form__card"><p>Leyendo el comprobante...</p></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
+      <section class="panel factura-compra-form__card">
+        @if (emisor()) {
+          <p class="factura-compra-form__emisor">{{ emisor() }}</p>
+        }
+        <div class="field">
+          <label for="proveedorId">Proveedor *</label>
+          <select id="proveedorId" formControlName="proveedorId">
+            <option value="">Seleccionar proveedor</option>
+            @for (proveedor of proveedores(); track proveedor.id) {
+              <option [value]="proveedor.id">{{ proveedor.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="numero">Número *</label>
+            <input id="numero" type="text" formControlName="numero" [readonly]="!!sriId()" />
+          </div>
+          <div class="field">
+            <label for="fecha">Fecha *</label>
+            <input id="fecha" type="date" formControlName="fecha" [readonly]="!!sriId()" />
+          </div>
+          <div class="field">
+            <label for="vence">Vence *</label>
+            <input id="vence" type="date" formControlName="vence" />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="subtotal">Subtotal</label>
+            <input id="subtotal" type="number" step="0.01" formControlName="subtotal" [readonly]="!!sriId()" />
+          </div>
+          <div class="field">
+            <label for="iva">IVA</label>
+            <input id="iva" type="number" step="0.01" formControlName="iva" [readonly]="!!sriId()" />
+          </div>
+          <div class="field">
+            <label for="total">Total *</label>
+            <input id="total" type="number" step="0.01" formControlName="total" [readonly]="!!sriId()" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="observacion">Observación</label>
+          <input id="observacion" type="text" formControlName="observacion" placeholder="Orden de compra, importación u otra referencia" />
+        </div>
+      </section>
+
+      @if (lineas().length) {
+        <section class="panel factura-compra-form__card">
+          <h3>Detalle del comprobante</h3>
+          <table class="factura-compra-form__table">
+            <thead>
+              <tr>
+                <th>Descripción</th>
+                <th>Cantidad</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (linea of lineas(); track $index) {
+                <tr>
+                  <td>{{ linea.descripcion }}</td>
+                  <td>{{ linea.cantidad ?? '—' }}</td>
+                  <td>{{ linea.subtotal | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      }
+
+      <footer class="factura-compra-form__footer">
+        <a routerLink="/dashboard/compras/facturas" class="btn btn--outline">Cancelar</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          {{ saving() ? 'Guardando...' : 'Registrar y crear cuenta por pagar' }}
+        </button>
+      </footer>
+    </form>
+  }
+</div>

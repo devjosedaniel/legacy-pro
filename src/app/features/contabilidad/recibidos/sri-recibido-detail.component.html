@@ -32,7 +32,30 @@
           {{ ingresando() ? 'Ingresando…' : 'Ingresar retención' }}
         </button>
       }
+      @if (puedeRegistrarCompra(doc)) {
+        <a class="btn btn--primary btn--sm" [routerLink]="['/dashboard/compras/facturas/nueva']" [queryParams]="{ sri: doc.id }">
+          Registrar compra
+        </a>
+      }
     </div>
+
+    @if (esNotaCredito(doc)) {
+      <section class="panel sri-detail__card">
+        <h3>Aplicar a una cuenta por pagar</h3>
+        <p class="sri-detail__hint">La nota de crédito reduce el saldo de la factura de compra elegida.</p>
+        <div class="sri-detail__actions">
+          <select [(ngModel)]="cxpNotaId">
+            <option value="">Seleccionar cuenta</option>
+            @for (cuenta of cuentasNota(); track cuenta.id) {
+              <option [value]="cuenta.id">{{ cuenta.numero }} · {{ cuenta.proveedorNombre }} · saldo {{ cuenta.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</option>
+            }
+          </select>
+          <button type="button" class="btn btn--primary btn--sm" [disabled]="!cxpNotaId || aplicandoNota()" (click)="aplicarNota()">
+            {{ aplicandoNota() ? 'Aplicando…' : 'Aplicar nota de crédito' }}
+          </button>
+        </div>
+      </section>
+    }
 
     <section class="panel sri-detail__card">
       <div class="sri-detail__meta">
@@ -42,7 +65,7 @@
         </div>
         <div>
           <span>Fecha emisión</span>
-          <strong>{{ doc.fechaEmision || '—' }}</strong>
+          <strong>{{ formatFecha(doc.fechaEmision) }}</strong>
         </div>
         <div>
           <span>RUC emisor</span>
@@ -83,7 +106,7 @@
                 <tr>
                   <td>{{ sustento.tipoDoc || '—' }}</td>
                   <td>{{ sustento.numero || '—' }}</td>
-                  <td>{{ sustento.fecha || '—' }}</td>
+                  <td>{{ formatFecha(sustento.fecha) }}</td>
                   <td>{{ sustento.importeTotal != null ? (sustento.importeTotal | currency: 'USD' : 'symbol' : '1.2-2') : '—' }}</td>
                   <td class="sri-detail__clave-cell">{{ sustento.claveAccesoDoc || sustento.numAutDoc || '—' }}</td>
                 </tr>
@@ -133,7 +156,7 @@
                       {{ factura.cliente || '—' }}
                       <span class="sri-detail__clave">{{ factura.identificador }}</span>
                     </td>
-                    <td>{{ factura.fecha || '—' }}</td>
+                    <td>{{ formatFecha(factura.fecha) }}</td>
                     <td>{{ factura.total != null ? (factura.total | currency: 'USD' : 'symbol' : '1.2-2') : '—' }}</td>
                     <td>
                       @if (factura.tieneRetencion) {

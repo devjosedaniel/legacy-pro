@@ -1,0 +1,56 @@
+@use '../../../shared/styles/forms';
+
+:host { display: block; }
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.factura-compra-form__header { margin-bottom: 1.25rem; }
+.factura-compra-form__back {
+  display: inline-block;
+  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.75rem;
+}
+.factura-compra-form__header h2 { font-size: 1.5rem; font-weight: 700; }
+.factura-compra-form__header p,
+.alert { margin-bottom: 1rem; color: var(--color-text-muted); }
+
+.factura-compra-form__card {
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.factura-compra-form__emisor {
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.factura-compra-form__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  th, td {
+    text-align: left;
+    padding: 0.5rem 0.35rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+.factura-compra-form__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.alert--error {
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-md);
+}

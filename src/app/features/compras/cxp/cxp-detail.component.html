@@ -1,0 +1,80 @@
+<div class="cxp-detail">
+  <header class="cxp-detail__header">
+    <a routerLink="/dashboard/compras/cxp" class="cxp-detail__back">← Cuentas por pagar</a>
+    <div>
+      <h2>{{ cuenta()?.numero || 'Cuenta por pagar' }}</h2>
+      <p>{{ cuenta()?.proveedorNombre }}</p>
+    </div>
+  </header>
+
+  @if (successMessage()) {
+    <div class="alert alert--success">{{ successMessage() }}</div>
+  }
+  @if (errorMessage()) {
+    <div class="alert alert--error">{{ errorMessage() }}</div>
+  }
+
+  @if (loading()) {
+    <div class="panel cxp-detail__card"><p>Cargando cuenta...</p></div>
+  } @else if (cuenta(); as item) {
+    <section class="panel cxp-detail__card">
+      <div class="cxp-detail__meta">
+        <div><span>Fecha</span><strong>{{ formatFecha(item.fecha) }}</strong></div>
+        <div><span>Vence</span><strong>{{ formatFecha(item.vence) }}</strong></div>
+        <div><span>Total</span><strong>{{ item.total | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
+        <div><span>Saldo</span><strong>{{ item.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</strong></div>
+        <div><span>Estado</span><strong>{{ item.estadoCuenta }}</strong></div>
+      </div>
+      <a [routerLink]="['/dashboard/compras/facturas', item.facturaCompraId]" class="btn btn--outline btn--sm">Ver factura</a>
+    </section>
+
+    @if (item.estadoId === 1) {
+      <section class="panel cxp-detail__card">
+        <h3>Aplicar transferencia</h3>
+        @if (transferencias().length === 0) {
+          <p>No hay transferencias con saldo de este proveedor. Registra un pago, abono o anticipo.</p>
+        } @else {
+          <div class="cxp-detail__form">
+            <select [ngModel]="transferenciaId" (ngModelChange)="onTransferencia($event)">
+              <option value="">Seleccionar transferencia</option>
+              @for (transferencia of transferencias(); track transferencia.id) {
+                <option [value]="transferencia.id">
+                  {{ transferencia.numero }} · {{ transferencia.tipoLabel }} · saldo {{ transferencia.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}
+                </option>
+              }
+            </select>
+            <input type="number" step="0.01" [(ngModel)]="valor" />
+            <button type="button" class="btn btn--primary" [disabled]="saving()" (click)="aplicar()">
+              {{ saving() ? 'Aplicando...' : 'Aplicar' }}
+            </button>
+          </div>
+        }
+      </section>
+    }
+
+    <section class="panel cxp-detail__card">
+      <h3>Aplicaciones</h3>
+      @if (aplicaciones().length === 0) {
+        <p>Todavía no hay pagos ni notas aplicadas.</p>
+      } @else {
+        <ul class="cxp-detail__apps">
+          @for (aplicacion of aplicaciones(); track aplicacion.id) {
+            <li>
+              <div>
+                <strong>{{ aplicacion.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+                <span>
+                  @if (aplicacion.tipo === 'nota_credito') {
+                    Nota de crédito {{ aplicacion.notaNumero || aplicacion.observacion }}
+                  } @else {
+                    Transferencia {{ aplicacion.transferenciaNumero }}
+                  }
+                </span>
+              </div>
+              <button type="button" class="btn btn--outline btn--sm" (click)="revertir(aplicacion)">Revertir</button>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+</div>

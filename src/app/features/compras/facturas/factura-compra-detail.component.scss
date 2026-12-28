@@ -1,0 +1,39 @@
+:host { display: block; }
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.factura-compra-detail__header { margin-bottom: 1rem; }
+.factura-compra-detail__back {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.factura-compra-detail__header h2 { font-size: 1.5rem; font-weight: 700; }
+.factura-compra-detail__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+.factura-compra-detail__card { padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+.factura-compra-detail__meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 0.85rem;
+
+  span {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.75rem;
+  }
+}
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.45rem 0.3rem; border-bottom: 1px solid var(--color-border); }
+.alert { margin-bottom: 1rem; padding: 0.75rem 1rem; border-radius: var(--radius-md); }
+.alert--error { background: #fef2f2; color: #b91c1c; }
+.alert--success { background: #ecfdf5; color: #047857; }

@@ -43,7 +43,7 @@
 
     <section class="panel transferencia-detail__card">
       <div class="transferencia-detail__meta">
-        <div><span>Fecha</span><strong>{{ t.fecha }}</strong></div>
+        <div><span>Fecha</span><strong>{{ formatFecha(t.fecha) }}</strong></div>
         <div><span>Tipo</span><strong>{{ t.tipoLabel }}</strong></div>
         <div><span>Beneficiario</span><strong>{{ t.beneficiario }}</strong></div>
         <div><span>Banco</span><strong>{{ t.bancoNombre || '—' }}</strong></div>
@@ -74,7 +74,7 @@
       </div>
       <p class="field__hint">
         @if (t.aplicaCxp) {
-          Cuando existan cuentas por pagar, este saldo se podrá imputar a facturas del proveedor.
+          El saldo se aplica a las cuentas por pagar del proveedor.
         } @else {
           Caja chica, adelantos y otros no se cruzan con CxP.
         }

@@ -509,6 +509,42 @@ export const routes: Routes = [
         canActivate: [permisoGuard('compras-importaciones')],
       },
       {
+        path: 'compras/facturas',
+        loadComponent: () =>
+          import('./features/compras/facturas/facturas-compra-list.component').then(
+            (m) => m.FacturasCompraListComponent,
+          ),
+        canActivate: [permisoGuard('compras-facturas')],
+      },
+      {
+        path: 'compras/facturas/nueva',
+        loadComponent: () =>
+          import('./features/compras/facturas/factura-compra-form.component').then(
+            (m) => m.FacturaCompraFormComponent,
+          ),
+        canActivate: [permisoGuard('compras-facturas')],
+      },
+      {
+        path: 'compras/facturas/:id',
+        loadComponent: () =>
+          import('./features/compras/facturas/factura-compra-detail.component').then(
+            (m) => m.FacturaCompraDetailComponent,
+          ),
+        canActivate: [permisoGuard('compras-facturas')],
+      },
+      {
+        path: 'compras/cxp',
+        loadComponent: () =>
+          import('./features/compras/cxp/cxp-list.component').then((m) => m.CxpListComponent),
+        canActivate: [permisoGuard('compras-cxp')],
+      },
+      {
+        path: 'compras/cxp/:id',
+        loadComponent: () =>
+          import('./features/compras/cxp/cxp-detail.component').then((m) => m.CxpDetailComponent),
+        canActivate: [permisoGuard('compras-cxp')],
+      },
+      {
         path: 'compras/importaciones/:id',
         loadComponent: () =>
           import('./features/compras/importaciones/importacion-form.component').then(

@@ -2,16 +2,22 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SriRecibido } from '../../../core/models/sri-recibido.model';
+import { formatFecha as formatearFecha } from '../../../core/utils/fecha.util';
 import { SriRecibidoService } from '../../../core/services/sri-recibido.service';
+import { Cxp } from '../../../core/models/factura-compra.model';
+import { FacturaCompraService } from '../../../core/services/factura-compra.service';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-sri-recibido-detail',
-  imports: [RouterLink, CurrencyPipe],
+  imports: [RouterLink, CurrencyPipe, FormsModule],
   templateUrl: './sri-recibido-detail.component.html',
   styleUrl: './sri-recibido-detail.component.scss',
 })
 export class SriRecibidoDetailComponent implements OnInit {
+  protected readonly formatFecha = formatearFecha;
   private readonly api = inject(SriRecibidoService);
+  private readonly comprasApi = inject(FacturaCompraService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -24,6 +30,9 @@ export class SriRecibidoDetailComponent implements OnInit {
   protected readonly ingresando = signal(false);
   protected readonly facturaElegidaId = signal<number | null>(null);
   protected readonly ingresado = signal(false);
+  protected readonly cuentasNota = signal<Cxp[]>([]);
+  protected readonly aplicandoNota = signal(false);
+  protected cxpNotaId = '';
 
   ngOnInit(): void {
     const id = Number(this.route.snapshot.paramMap.get('id'));
@@ -36,6 +45,7 @@ export class SriRecibidoDetailComponent implements OnInit {
       next: (doc) => {
         this.item.set(doc);
         this.preseleccionarFactura(doc);
+        this.cargarCuentasNota(doc);
         this.loading.set(false);
       },
       error: (err: Error) => {
@@ -93,6 +103,40 @@ export class SriRecibidoDetailComponent implements OnInit {
 
   protected esRetencion(doc: SriRecibido): boolean {
     return doc.tipoComprobante === '07';
+  }
+
+  protected puedeRegistrarCompra(doc: SriRecibido): boolean {
+    return doc.tipoComprobante === '01' && doc.estado === 'AUTORIZADO';
+  }
+
+  protected esNotaCredito(doc: SriRecibido): boolean {
+    return doc.tipoComprobante === '04' && doc.estado === 'AUTORIZADO';
+  }
+
+  protected aplicarNota(): void {
+    const doc = this.item();
+    const cxpId = Number(this.cxpNotaId);
+    if (!doc || !cxpId || this.aplicandoNota()) return;
+    this.aplicandoNota.set(true);
+    this.errorMessage.set(null);
+    this.comprasApi.aplicarNotaCredito(doc.id, cxpId).subscribe({
+      next: (mensaje) => {
+        this.aplicandoNota.set(false);
+        this.successMessage.set(mensaje);
+      },
+      error: (err: Error) => {
+        this.aplicandoNota.set(false);
+        this.errorMessage.set(err.message);
+      },
+    });
+  }
+
+  private cargarCuentasNota(doc: SriRecibido): void {
+    if (!this.esNotaCredito(doc)) return;
+    this.comprasApi.listCxp({ limite: 50, pagina: 1, estadoId: '1' }).subscribe({
+      next: (res) => this.cuentasNota.set(res.items),
+      error: () => this.cuentasNota.set([]),
+    });
   }
 
   protected elegirFactura(id: number): void {

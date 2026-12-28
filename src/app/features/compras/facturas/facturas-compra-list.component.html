@@ -1,0 +1,67 @@
+<div class="compras-page">
+  <header class="compras-page__header">
+    <div>
+      <h2>Facturas de compra</h2>
+      <p>Facturas que emiten los proveedores. Al registrarlas nace la cuenta por pagar.</p>
+    </div>
+    <div class="compras-page__header-actions">
+      <a routerLink="/dashboard/compras/facturas/nueva" class="btn btn--primary">+ Registrar</a>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert alert--error" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <section class="compras-page__filters panel">
+    <div class="compras-page__search">
+      <input
+        type="search"
+        placeholder="Buscar número o proveedor..."
+        [value]="search()"
+        (input)="onSearch($any($event.target).value)"
+      />
+    </div>
+  </section>
+
+  @if (loading()) {
+    <div class="compras-page__empty panel"><p>Cargando facturas...</p></div>
+  } @else if (items().length === 0) {
+    <div class="compras-page__empty panel">
+      <h3>No hay facturas de compra</h3>
+      <p>Regístralas desde un comprobante recibido o a mano.</p>
+    </div>
+  } @else {
+    <div class="compras-page__table-wrap panel">
+      <table class="compras-page__table">
+        <thead>
+          <tr>
+            <th>Número</th>
+            <th>Proveedor</th>
+            <th>Fecha</th>
+            <th>Vence</th>
+            <th>Total</th>
+            <th>Saldo</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of items(); track item.id) {
+            <tr>
+              <td data-label="Número"><strong>{{ item.numero }}</strong></td>
+              <td data-label="Proveedor">{{ item.proveedorNombre }}</td>
+              <td data-label="Fecha">{{ formatFecha(item.fecha) }}</td>
+              <td data-label="Vence">{{ formatFecha(item.vence) }}</td>
+              <td data-label="Total">{{ item.total | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td data-label="Saldo">{{ item.saldo | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
+              <td class="compras-page__actions">
+                <a [routerLink]="['/dashboard/compras/facturas', item.id]" class="btn btn--outline btn--sm">Ver</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <app-pagination [page]="page()" [pageSize]="pageSize" [total]="total()" (pageChange)="cargar($event)" />
+  }
+</div>
