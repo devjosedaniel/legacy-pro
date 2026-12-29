@@ -2,6 +2,7 @@ import { CurrencyPipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Abono, etiquetaTipoAbono, padCxc } from '../../../core/models/abono.model';
+import { formatFecha as formatearFecha } from '../../../core/utils/fecha.util';
 import { AbonoService } from '../../../core/services/abono.service';
 
 @Component({
@@ -11,6 +12,7 @@ import { AbonoService } from '../../../core/services/abono.service';
   styleUrl: './abono-detail.component.scss',
 })
 export class AbonoDetailComponent implements OnInit {
+  protected readonly formatFecha = formatearFecha;
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly api = inject(AbonoService);

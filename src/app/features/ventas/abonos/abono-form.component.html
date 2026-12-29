@@ -29,14 +29,20 @@
           />
         </div>
       </div>
-      <div class="field" [class.field--error]="form.controls.bancoId.invalid && form.controls.bancoId.touched">
-        <label>Banco *</label>
-        <app-search-select
-          formControlName="bancoId"
-          [options]="bancoOptions()"
-          placeholder="Seleccionar banco"
-          emptyMessage="Sin bancos"
-        />
+      <div class="field-row">
+        <div class="field" [class.field--error]="form.controls.bancoId.invalid && form.controls.bancoId.touched">
+          <label>Banco *</label>
+          <app-search-select
+            formControlName="bancoId"
+            [options]="bancoOptions()"
+            placeholder="Seleccionar banco"
+            emptyMessage="Sin bancos"
+          />
+        </div>
+        <div class="field" [class.field--error]="form.controls.valorAbono.invalid && form.controls.valorAbono.touched">
+          <label for="valorAbono">Valor del abono *</label>
+          <input id="valorAbono" type="number" min="0.01" step="0.01" formControlName="valorAbono" placeholder="0.00" />
+        </div>
       </div>
     </section>
 
@@ -47,9 +53,18 @@
           @if (deuda() > 0) {
             <span>Deuda: {{ deuda() | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
           }
-          <strong>Abono: {{ aplicadoTotal() | currency: 'USD' : 'symbol' : '1.2-2' }}</strong>
+          <span>Aplicado: {{ aplicadoTotal() | currency: 'USD' : 'symbol' : '1.2-2' }}</span>
+          <strong [class.nc-form__restante--ok]="restanteAbono() === 0 && valorAbonoNum() > 0" [class.nc-form__restante--error]="restanteAbono() < 0">
+            Restante: {{ restanteAbono() | currency: 'USD' : 'symbol' : '1.2-2' }}
+          </strong>
         </div>
       </div>
+      @if (cuentas.length > 0) {
+        <p class="nc-form__hint">
+          El botón Saldo aplica lo que queda del abono, sin pasar el saldo de la factura.
+          <button type="button" class="btn btn--outline btn--sm" (click)="distribuir()">Distribuir en orden</button>
+        </p>
+      }
 
       @if (loadingCuentas()) {
         <p>Cargando cuentas...</p>
@@ -73,11 +88,11 @@
             </thead>
             <tbody formArrayName="cuentas">
               @for (ctrl of cuentas.controls; track ctrl.get('cuentaId')?.value; let i = $index) {
-                <tr [formGroupName]="i" [class.nc-form__row--error]="superaSaldo(i)">
-                  <td>{{ ctrl.get('fecha')?.value || '—' }}</td>
+                <tr [formGroupName]="i" [class.nc-form__row--error]="superaSaldo(i) || superaAbono(i)">
+                  <td>{{ formatFecha(ctrl.get('fecha')?.value) }}</td>
                   <td>{{ padCxc(ctrl.get('numero')?.value) }}</td>
                   <td>{{ ctrl.get('concepto')?.value || '—' }}</td>
-                  <td>{{ ctrl.get('vence')?.value || '—' }}</td>
+                  <td>{{ formatFecha(ctrl.get('vence')?.value) }}</td>
                   <td>{{ ctrl.get('saldo')?.value | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                   <td>
                     <button type="button" class="btn btn--outline btn--sm" (click)="aplicarSaldo(i)">Saldo</button>
@@ -88,10 +103,12 @@
                       min="0"
                       step="0.01"
                       formControlName="valor"
-                      [class.nc-form__input--error]="superaSaldo(i)"
+                      [class.nc-form__input--error]="superaSaldo(i) || superaAbono(i)"
                     />
                     @if (superaSaldo(i)) {
-                      <small class="nc-form__cell-error">Supera el saldo</small>
+                      <small class="nc-form__cell-error">Supera el saldo de la factura</small>
+                    } @else if (superaAbono(i)) {
+                      <small class="nc-form__cell-error">Supera el restante del abono</small>
                     }
                   </td>
                 </tr>

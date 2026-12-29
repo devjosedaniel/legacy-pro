@@ -7,6 +7,7 @@ import { BancoOpcion } from '../../../core/models/abono.model';
 import { Cliente } from '../../../core/models/cliente.model';
 import { CxcPendiente, padCxc } from '../../../core/models/nota-credito.model';
 import { AbonoService } from '../../../core/services/abono.service';
+import { formatFecha as formatearFecha, hoyLocal } from '../../../core/utils/fecha.util';
 import { ClienteService } from '../../../core/services/cliente.service';
 import {
   SearchSelectComponent,
@@ -27,6 +28,7 @@ export class AbonoFormComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly padCxc = padCxc;
+  protected readonly formatFecha = formatearFecha;
   protected readonly loadingCuentas = signal(false);
   protected readonly saving = signal(false);
   protected readonly errorMessage = signal<string | null>(null);
@@ -38,6 +40,7 @@ export class AbonoFormComponent implements OnInit {
     fecha: [this.hoy(), Validators.required],
     clienteId: ['', Validators.required],
     bancoId: ['', Validators.required],
+    valorAbono: [null as number | null, [Validators.required, Validators.min(0.01)]],
     cuentas: this.fb.array<ReturnType<AbonoFormComponent['cuentaGroup']>>([]),
   });
 
@@ -77,6 +80,14 @@ export class AbonoFormComponent implements OnInit {
     this.form.controls.cuentas.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.tick.update((n) => n + 1);
     });
+    this.form.controls.valorAbono.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.tick.update((n) => n + 1);
+    });
+  }
+
+  protected valorAbonoNum(): number {
+    this.tick();
+    return this.roundMoney(Number(this.form.controls.valorAbono.value || 0));
   }
 
   protected aplicadoTotal(): number {
@@ -84,9 +95,33 @@ export class AbonoFormComponent implements OnInit {
     return this.sumarAplicado();
   }
 
+  protected restanteAbono(): number {
+    return this.roundMoney(this.valorAbonoNum() - this.aplicadoTotal());
+  }
+
   protected aplicarSaldo(index: number): void {
     const group = this.cuentas.at(index);
-    group.patchValue({ valor: Number(group.get('saldo')?.value || 0) });
+    const saldoCuenta = this.roundMoney(Number(group.get('saldo')?.value || 0));
+    const tope = this.topeFila(index);
+    group.patchValue({ valor: Math.min(saldoCuenta, tope) });
+  }
+
+  protected distribuir(): void {
+    const total = this.valorAbonoNum();
+    if (total <= 0) {
+      this.errorMessage.set('Indique primero el valor del abono.');
+      this.form.controls.valorAbono.markAsTouched();
+      return;
+    }
+    let restante = total;
+    this.cuentas.controls.forEach((ctrl) => {
+      const saldoCuenta = this.roundMoney(Number(ctrl.get('saldo')?.value || 0));
+      const aplicar = Math.min(saldoCuenta, restante);
+      ctrl.patchValue({ valor: aplicar }, { emitEvent: false });
+      restante = this.roundMoney(restante - aplicar);
+    });
+    this.tick.update((n) => n + 1);
+    this.errorMessage.set(null);
   }
 
   protected superaSaldo(index: number): boolean {
@@ -94,23 +129,49 @@ export class AbonoFormComponent implements OnInit {
     return this.excedeSaldo(this.cuentas.at(index));
   }
 
+  protected superaAbono(index: number): boolean {
+    this.tick();
+    const valor = this.roundMoney(Number(this.cuentas.at(index).get('valor')?.value || 0));
+    if (valor <= 0) return false;
+    return valor > this.topeFila(index) + 0.001;
+  }
+
   protected onSubmit(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid) {
-      this.errorMessage.set('Complete fecha, cliente y banco.');
+      this.errorMessage.set('Complete fecha, cliente, banco y el valor del abono.');
       return;
     }
+    const valorAbono = this.valorAbonoNum();
     const aplicado = this.sumarAplicado();
     if (aplicado <= 0) {
       this.errorMessage.set('Aplique un valor mayor a cero en al menos una cuenta.');
       return;
     }
-    const excesos = this.cuentas.controls
-      .filter((ctrl) => this.excedeSaldo(ctrl))
-      .map((ctrl) => this.padCxc(ctrl.get('numero')?.value));
-    if (excesos.length > 0) {
+    const excesosSaldo = this.cuentas.controls
+      .map((ctrl) => (this.excedeSaldo(ctrl) ? this.padCxc(ctrl.get('numero')?.value) : null))
+      .filter((v): v is string => !!v);
+    if (excesosSaldo.length > 0) {
       this.errorMessage.set(
-        'El valor supera el saldo en: ' + excesos.join(', ') + '. Ajuste el recuadro marcado en rojo.',
+        'El valor supera el saldo de la factura en: ' + excesosSaldo.join(', ') + '.',
+      );
+      return;
+    }
+    if (aplicado > valorAbono + 0.001) {
+      this.errorMessage.set(
+        'Lo aplicado (' +
+          aplicado.toFixed(2) +
+          ') supera el valor del abono (' +
+          valorAbono.toFixed(2) +
+          ').',
+      );
+      return;
+    }
+    if (aplicado < valorAbono - 0.001) {
+      this.errorMessage.set(
+        'Quedan $' +
+          this.restanteAbono().toFixed(2) +
+          ' del abono por aplicar a las facturas.',
       );
       return;
     }
@@ -129,7 +190,7 @@ export class AbonoFormComponent implements OnInit {
       .create({
         cliente_id: Number(raw.clienteId),
         banco_id: Number(raw.bancoId),
-        valor: Math.round(aplicado * 100) / 100,
+        valor: valorAbono,
         fecha: raw.fecha,
         detalles,
       })
@@ -178,6 +239,13 @@ export class AbonoFormComponent implements OnInit {
     });
   }
 
+  private topeFila(index: number): number {
+    const valorAbono = this.valorAbonoNum();
+    const actual = this.roundMoney(Number(this.cuentas.at(index).get('valor')?.value || 0));
+    const aplicadoOtros = this.roundMoney(this.sumarAplicado() - actual);
+    return this.roundMoney(Math.max(0, valorAbono - aplicadoOtros));
+  }
+
   private excedeSaldo(ctrl: { get: (name: string) => { value: unknown } | null }): boolean {
     const valor = Number(ctrl.get('valor')?.value || 0);
     const saldo = Number(ctrl.get('saldo')?.value || 0);
@@ -185,10 +253,16 @@ export class AbonoFormComponent implements OnInit {
   }
 
   private sumarAplicado(): number {
-    return this.cuentas.controls.reduce((sum, ctrl) => sum + Number(ctrl.get('valor')?.value || 0), 0);
+    return this.roundMoney(
+      this.cuentas.controls.reduce((sum, ctrl) => sum + Number(ctrl.get('valor')?.value || 0), 0),
+    );
+  }
+
+  private roundMoney(value: number): number {
+    return Math.round(value * 100) / 100;
   }
 
   private hoy(): string {
-    return new Date().toISOString().slice(0, 10);
+    return hoyLocal();
   }
 }

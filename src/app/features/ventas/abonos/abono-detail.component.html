@@ -46,7 +46,7 @@
       <div class="nc-detail__meta">
         <div>
           <span>Fecha</span>
-          <strong>{{ abono.fecha }}</strong>
+          <strong>{{ formatFecha(abono.fecha) }}</strong>
         </div>
         <div>
           <span>Cliente</span>
@@ -90,7 +90,7 @@
                 <tr>
                   <td>{{ padCxc(linea.cuentaNumero) }}</td>
                   <td>{{ linea.cuentaConcepto || '—' }}</td>
-                  <td>{{ linea.cuentaFecha || '—' }}</td>
+                  <td>{{ formatFecha(linea.cuentaFecha) }}</td>
                   <td>{{ linea.valor | currency: 'USD' : 'symbol' : '1.2-2' }}</td>
                 </tr>
               }

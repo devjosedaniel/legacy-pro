@@ -6,6 +6,8 @@ import { Router, RouterLink } from '@angular/router';
 import { Abono, ABONO_TIPOS, etiquetaTipoAbono } from '../../../core/models/abono.model';
 import { Cliente } from '../../../core/models/cliente.model';
 import { AbonoService } from '../../../core/services/abono.service';
+import { formatFecha as formatearFecha } from '../../../core/utils/fecha.util';
+import { readListFilters, writeListFilters } from '../../../core/utils/list-filters.storage';
 import { ClienteService } from '../../../core/services/cliente.service';
 import { PaginationComponent } from '../../../shared/components/pagination/pagination.component';
 import {
@@ -106,10 +108,7 @@ export class AbonosListComponent implements OnInit {
   }
 
   protected formatFecha(value: string | null | undefined): string {
-    if (!value) return '—';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value.slice(0, 10);
-    return date.toLocaleDateString('es-EC');
+    return formatearFecha(value);
   }
 
   protected badgeClass(tipo: Abono['tipo']): string {
@@ -174,33 +173,25 @@ export class AbonosListComponent implements OnInit {
   }
 
   private persistFilters(page: number): void {
-    try {
-      localStorage.setItem(
-        FILTERS_KEY,
-        JSON.stringify({
-          clienteId: this.clienteFilter(),
-          tipoId: this.tipoFilter(),
-          fechaDesde: this.fechaDesde(),
-          fechaHasta: this.fechaHasta(),
-          page,
-        }),
-      );
-    } catch {
-      /* ignore */
-    }
+    writeListFilters(FILTERS_KEY, {
+      clienteId: this.clienteFilter(),
+      tipoId: this.tipoFilter(),
+      fechaDesde: this.fechaDesde(),
+      fechaHasta: this.fechaHasta(),
+      page,
+    });
   }
 
   private restoreFilters(): number {
     try {
-      const raw = localStorage.getItem(FILTERS_KEY);
-      if (!raw) return 1;
-      const saved = JSON.parse(raw) as {
+      const saved = readListFilters<{
         clienteId?: string;
         tipoId?: string;
         fechaDesde?: string;
         fechaHasta?: string;
         page?: number;
-      };
+      }>(FILTERS_KEY);
+      if (!saved) return 1;
       this.tipoFilter.set(saved.tipoId ?? '');
       if (saved.fechaDesde) this.fechaDesde.set(saved.fechaDesde);
       if (saved.fechaHasta) this.fechaHasta.set(saved.fechaHasta);

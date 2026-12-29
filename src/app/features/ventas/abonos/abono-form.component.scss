@@ -47,7 +47,20 @@
 }
 
 .nc-form__hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
   color: var(--color-text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.nc-form__restante--ok {
+  color: #047857;
+}
+
+.nc-form__restante--error {
+  color: #b91c1c;
 }
 
 .nc-form__table-wrap {
